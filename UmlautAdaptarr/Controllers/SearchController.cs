@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using System.Text;
+using System.Xml;
 using UmlautAdaptarr.Models;
 using UmlautAdaptarr.Options;
 using UmlautAdaptarr.Services;
@@ -84,7 +85,10 @@ namespace UmlautAdaptarr.Controllers
 
                     // Handle multiple search requests based on German title variations
                     var aggregatedResult = await AggregateSearchResults(domain, queryParameters, titleSearchVariations, searchItem);
-                    aggregatedResult.AggregateItems(inititalProcessedContent);
+                    if (!TryAggregateItems(aggregatedResult, inititalProcessedContent))
+                    {
+                        return initialSearchResult;
+                    }
 
                     return Content(aggregatedResult.Content, aggregatedResult.ContentType, aggregatedResult.ContentEncoding);
                 }
@@ -94,9 +98,8 @@ namespace UmlautAdaptarr.Controllers
             }
             catch (Exception ex)
             {
-                // TODO error logging
-                Console.WriteLine(ex.ToString());
-                return null;
+                logger.LogError("Search failed ({ExceptionType}). {StackTrace}", ex.GetType().Name, ex.StackTrace);
+                return StatusCode(StatusCodes.Status502BadGateway);
             }
         }
 
@@ -124,9 +127,10 @@ namespace UmlautAdaptarr.Controllers
             }
             catch (Exception ex)
             {
-                logger.LogError($"Error at ProcessContent: {ex.Message}{Environment.NewLine}Content:{Environment.NewLine}{content}");
+                logger.LogError("Title processing failed; forwarding the original response ({ExceptionType}). {StackTrace}",
+                    ex.GetType().Name, ex.StackTrace);
+                return content;
             }
-            return null;
         }
 
         public async Task<AggregatedSearchResult> AggregateSearchResults(
@@ -161,10 +165,23 @@ namespace UmlautAdaptarr.Controllers
                 content = ProcessContent(content, searchItem);
 
                 // Aggregate the items into a single document
-                aggregatedResult.AggregateItems(content);
+                TryAggregateItems(aggregatedResult, content);
             }
 
             return aggregatedResult;
+        }
+
+        private static bool TryAggregateItems(AggregatedSearchResult result, string content)
+        {
+            try
+            {
+                result.AggregateItems(content);
+                return true;
+            }
+            catch (XmlException)
+            {
+                return false;
+            }
         }
 
         internal bool AssureApiKey(string apiKey)

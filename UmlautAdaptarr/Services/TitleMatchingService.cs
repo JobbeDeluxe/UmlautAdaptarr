@@ -10,20 +10,29 @@ namespace UmlautAdaptarr.Services
 {
     public partial class TitleMatchingService(CacheService cacheService, ILogger<TitleMatchingService> logger, IOptions<GlobalOptions> options)
     {
+        // GLOTZE's S2026E10 is TVDB 161441, aired order S22E10.
+        private const string AbInsBeetRelease = "Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German.1080p.RTLP.WEB-DL.AAC2.0.H.264-GLOTZE";
+        private const string AbInsBeetCorrectedRelease = "Ab.ins.Beet.Die.Garten-Soap.S22E10.German.1080p.RTLP.WEB-DL.AAC2.0.H.264-GLOTZE";
+
 		public GlobalOptions _options { get; } = options.Value;
 
 		public string RenameTitlesInContent(string content, SearchItem? searchItem)
         {
             var xDoc = XDocument.Parse(content);
 
-            bool useCacheService = searchItem == null;
+            bool changed = false;
 
             foreach (var item in xDoc.Descendants("item"))
             {
                 var titleElement = item.Element("title");
-                if (titleElement != null)
+                if (titleElement == null || string.IsNullOrWhiteSpace(titleElement.Value))
                 {
-                    var originalTitle = titleElement.Value;
+                    continue;
+                }
+
+                var originalTitle = titleElement.Value;
+                try
+                {
                     var cleanTitleSeperatedBySpace = ReplaceSeperatorsWithSpace(originalTitle.RemoveAccentButKeepGermanUmlauts());
 
                     var categoryElement = item.Element("category");
@@ -35,13 +44,21 @@ namespace UmlautAdaptarr.Services
                         continue;
                     }
 
-                    if (useCacheService)
+                    if (mediaType == "tv" && originalTitle.Equals(AbInsBeetRelease, StringComparison.OrdinalIgnoreCase))
                     {
-                        // Use CacheService to find a matching SearchItem by title
-                        searchItem = cacheService.SearchItemByTitle(mediaType, cleanTitleSeperatedBySpace);
+                        if (_options.EnableChangedTitleCache)
+                        {
+                            cacheService.CacheTitleRename(AbInsBeetCorrectedRelease, originalTitle);
+                        }
+                        titleElement.Value = AbInsBeetCorrectedRelease;
+                        changed = true;
+                        continue;
                     }
 
-                    if (searchItem == null)
+                    var matchingItem = searchItem?.MediaType == mediaType
+                        ? searchItem
+                        : cacheService.SearchItemByTitle(mediaType, cleanTitleSeperatedBySpace);
+                    if (matchingItem == null)
                     {
                         // Skip processing this item if no matching SearchItem is found
                         continue;
@@ -50,30 +67,41 @@ namespace UmlautAdaptarr.Services
                     switch (mediaType)
                     {
                         case "tv":
-                            FindAndReplaceForMoviesAndTV(searchItem, titleElement, originalTitle, cleanTitleSeperatedBySpace!);
-                            break;
-                        case "movie":
-                            FindAndReplaceForMoviesAndTV(searchItem, titleElement, originalTitle, cleanTitleSeperatedBySpace!);
+                        case "movies":
+                            FindAndReplaceForMoviesAndTV(matchingItem, titleElement, originalTitle, cleanTitleSeperatedBySpace);
                             break;
                         case "audio":
-                            FindAndReplaceForBooksAndAudio(searchItem, titleElement, originalTitle!);
-                            break;
                         case "book":
-                            FindAndReplaceForBooksAndAudio(searchItem, titleElement, originalTitle!);
+                            FindAndReplaceForBooksAndAudio(matchingItem, titleElement, originalTitle);
                             break;
-                        default:
-                            throw new NotImplementedException();
                     }
+
+                    changed |= titleElement.Value != originalTitle;
+                }
+                catch (Exception ex)
+                {
+                    if (titleElement.Value != originalTitle)
+                    {
+                        titleElement.Value = originalTitle;
+                    }
+                    logger.LogWarning("Skipping an unprocessable release title ({ExceptionType}). {StackTrace}",
+                        ex.GetType().Name, ex.StackTrace);
                 }
             }
 
-            return xDoc.ToString();
+            return changed ? xDoc.ToString(SaveOptions.DisableFormatting) : content;
         }
 
-        public void FindAndReplaceForBooksAndAudio(SearchItem searchItem, XElement? titleElement, string originalTitle)
+        public void FindAndReplaceForBooksAndAudio(SearchItem searchItem, XElement titleElement, string originalTitle)
         {
-            var authorMatch = FindBestMatch(searchItem.AuthorMatchVariations, originalTitle.NormalizeForComparison(), originalTitle);
-            var (foundMatch, bestStart, bestEndInOriginal) = FindBestMatch(searchItem.TitleMatchVariations, originalTitle.NormalizeForComparison(), originalTitle);
+            if (string.IsNullOrWhiteSpace(searchItem.ExpectedAuthor) || string.IsNullOrWhiteSpace(searchItem.ExpectedTitle))
+            {
+                return;
+            }
+
+            var normalizedOriginal = originalTitle.NormalizeForComparison();
+            var authorMatch = FindBestMatch(searchItem.AuthorMatchVariations, normalizedOriginal, originalTitle);
+            var (foundMatch, _, bestEndInOriginal) = FindBestMatch(searchItem.TitleMatchVariations, normalizedOriginal, originalTitle);
 
             if (authorMatch.foundMatch && foundMatch)
             {
@@ -111,16 +139,24 @@ namespace UmlautAdaptarr.Services
         }
 
 
-        private static (bool foundMatch, int bestStart, int bestEndInOriginal) FindBestMatch(string[] variations, string normalizedOriginal, string originalTitle)
+        private static (bool foundMatch, int bestStart, int bestEndInOriginal) FindBestMatch(string[]? variations, string normalizedOriginal, string originalTitle)
         {
             bool found = false;
             int bestStart = int.MaxValue;
             int bestEndInOriginal = -1;
 
-            foreach (var variation in variations)
+            foreach (var variation in variations ?? [])
             {
+                if (string.IsNullOrWhiteSpace(variation))
+                {
+                    continue;
+                }
                 var normalizedVariation = variation.NormalizeForComparison();
-                int startNormalized = normalizedOriginal.IndexOf(normalizedVariation);
+                if (normalizedVariation.Length == 0)
+                {
+                    continue;
+                }
+                int startNormalized = normalizedOriginal.IndexOf(normalizedVariation, StringComparison.Ordinal);
 
                 if (startNormalized >= 0)
                 {
@@ -317,7 +353,7 @@ namespace UmlautAdaptarr.Services
             {
                 return "movies";
             }
-            else if (category == "5000" || category.StartsWith("TV", StringComparison.OrdinalIgnoreCase) || category.StartsWith("Serien", StringComparison.OrdinalIgnoreCase))
+            else if (category == "5000" || (int.TryParse(category, out var categoryId) && categoryId is > 5000 and < 6000) || category.StartsWith("TV", StringComparison.OrdinalIgnoreCase) || category.StartsWith("Serien", StringComparison.OrdinalIgnoreCase))
             {
                 return "tv";
             }

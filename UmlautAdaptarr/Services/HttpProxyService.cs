@@ -146,7 +146,7 @@ namespace UmlautAdaptarr.Services
                 }
                 else
                 {
-                    await clientStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {result.StatusCode}\r\n\r\n"));
+                    await clientStream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {(int)result.StatusCode} {result.ReasonPhrase}\r\nContent-Length: 0\r\n\r\n"));
                 }
             }
             catch (Exception ex)

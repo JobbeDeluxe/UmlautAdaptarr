@@ -1,0 +1,13 @@
+name: umlautadaptarr-fork
+services:
+  umlautadaptarr-fork:
+    build: .
+    image: umlautadaptarr-fork:local
+    restart: unless-stopped
+    ports:
+      - "${UMLAUTADAPTARR_BIND_IP:-127.0.0.1}:5506:5006"
+    environment:
+      TZ: Europe/Berlin
+    env_file:
+      - path: .env.umlautadaptarr-fork
+        required: false
