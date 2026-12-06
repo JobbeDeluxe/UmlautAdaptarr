@@ -52,9 +52,6 @@ Nicht benötigte Umgebungsvariablen, z.B. falls Readarr oder Lidarr nicht genutz
 
 ### Ports und Settings-Seite
 
-> Die Settings-Seite und der automatische SABnzbd-Export sind bis zur
-> Freigabe unter `ghcr.io/jobbedeluxe/umlautadaptarr:dev` verfügbar.
-
 | Port | Verwendung |
 | --- | --- |
 | `5006` | HTTP-Proxy für Prowlarr. Beim Austausch des Original-Containers kannst du den bisherigen Host-Port `5006` übernehmen. |
@@ -206,25 +203,7 @@ Sonarr erwartet immer den Englischen Namen, der hier natürlich nicht gegeben is
 - [Telegram](https://t.me/pc_jones)
 - [UsenetDE Discord Server](https://discord.gg/src6zcH4rr) -> #umlautadaptarr
 
-## Spenden
-Über eine Spende freue ich mich natürlich immer :D
-
-<a href="https://www.buymeacoffee.com/pcjones" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60px" width="217px" ></a>
-<a href="https://coindrop.to/pcjones" target="_blank"><img src="https://coindrop.to/embed-button.png" style="border-radius: 10px; height: 57px !important;width: 229px !important;" alt="Coindrop.to me"></img></a>
-
-Für andere Spendenmöglichkeiten gerne auf Discord oder Telegram melden - danke!
-
 ### Licenses & Metadata source
 - TV Metadata source: https://thetvdb.com
 - Movie Metadata source: https://themoviedb.org
 - Licenses: TODO
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=PCJones%2FUmlautAdaptarr&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=PCJones/UmlautAdaptarr&type=date&theme=dark&legend=top-left&sealed_token=mrAMea_5JkyuLMWcMjKQi_fvdlrMcGg3kmmnPSV_QDIekML_46m1rdiH0MhbmyKS3nOOC5i2EKBSOps7FTTCWTQhOkhMRAHShpvlvCTIvcbQgEUiJrqyDDKyXCekEw_DWIWE01nO6WwXIjF9Nsz_-rx_1lsnSxm73mEacx-0FIitmWZLZ9hoAggRWHlT" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=PCJones/UmlautAdaptarr&type=date&legend=top-left&sealed_token=mrAMea_5JkyuLMWcMjKQi_fvdlrMcGg3kmmnPSV_QDIekML_46m1rdiH0MhbmyKS3nOOC5i2EKBSOps7FTTCWTQhOkhMRAHShpvlvCTIvcbQgEUiJrqyDDKyXCekEw_DWIWE01nO6WwXIjF9Nsz_-rx_1lsnSxm73mEacx-0FIitmWZLZ9hoAggRWHlT" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=PCJones/UmlautAdaptarr&type=date&legend=top-left&sealed_token=mrAMea_5JkyuLMWcMjKQi_fvdlrMcGg3kmmnPSV_QDIekML_46m1rdiH0MhbmyKS3nOOC5i2EKBSOps7FTTCWTQhOkhMRAHShpvlvCTIvcbQgEUiJrqyDDKyXCekEw_DWIWE01nO6WwXIjF9Nsz_-rx_1lsnSxm73mEacx-0FIitmWZLZ9hoAggRWHlT" />
- </picture>
-</a>
