@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           version="${RELEASE_TAG#v}"
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-fork:$version"
           docker buildx create --use
           docker buildx build --platform linux/amd64 --load --tag "$image" --build-arg "VERSION=$version" .
           mock=$(mktemp -d)
