@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using System.Text;
 using System.Xml;
+using System.Xml.Linq;
 using UmlautAdaptarr.Models;
 using UmlautAdaptarr.Options;
 using UmlautAdaptarr.Services;
@@ -9,8 +10,9 @@ using UmlautAdaptarr.Utilities;
 
 namespace UmlautAdaptarr.Controllers
 {
-    public abstract class SearchControllerBase(ProxyRequestService proxyRequestService, TitleMatchingService titleMatchingService, IOptions<GlobalOptions> options, ILogger<SearchControllerBase> logger) : ControllerBase
+    public abstract class SearchControllerBase(ProxyRequestService proxyRequestService, TitleMatchingService titleMatchingService, ReleaseRenameRules releaseRenameRules, IOptions<GlobalOptions> options, ILogger<SearchControllerBase> logger) : ControllerBase
     {
+        private static readonly string[] SeriesIdentifiers = ["tvdbid", "tvmazeid", "imdbid", "rid", "tmdbid"];
         // TODO evaluate if this should be set to true by default
         private readonly bool TODO_FORCE_TEXT_SEARCH_ORIGINAL_TITLE = true;
         private readonly bool TODO_FORCE_TEXT_SEARCH_GERMAN_TITLE = false;
@@ -31,17 +33,12 @@ namespace UmlautAdaptarr.Controllers
                     return NotFound($"{domain} is not a valid URL.");
                 }
 
-                if (await PerformSingleSearchRequest(domain, queryParameters) is not ContentResult initialSearchResult)
-                {
-                    return null;
-                }
-
-                string inititalProcessedContent = string.Empty;
-                // Rename titles in the single search content
-                if (!string.IsNullOrEmpty(initialSearchResult?.Content))
-                {
-                    inititalProcessedContent = ProcessContent(initialSearchResult.Content, searchItem);
-                }
+                var releaseSearch = releaseRenameRules.GetReleaseSeasonSearch(queryParameters, searchItem);
+                var initialSearchResult = await PerformSingleSearchRequest(domain, queryParameters);
+                var initialContent = string.IsNullOrEmpty(initialSearchResult.Content)
+                    ? string.Empty
+                    : ProcessContent(initialSearchResult.Content, searchItem);
+                AggregatedSearchResult? aggregatedResult = null;
 
                 var additionalTextSearch = searchItem != null
                                            && !string.IsNullOrEmpty(searchItem.ExpectedTitle)
@@ -54,11 +51,7 @@ namespace UmlautAdaptarr.Controllers
                     // Aggregate the initial search result with additional results
                     // Remove identifiers for subsequent searches
                     // TODO rework this
-                    queryParameters.Remove("tvdbid");
-                    queryParameters.Remove("tvmazeid");
-                    queryParameters.Remove("imdbid");
-                    queryParameters.Remove("rid");
-                    queryParameters.Remove("tmdbid");
+                    RemoveSeriesIdentifiers(queryParameters);
 
                     var titleSearchVariations = new List<string>(searchItem?.TitleSearchVariations);
 
@@ -84,16 +77,32 @@ namespace UmlautAdaptarr.Controllers
                     }
 
                     // Handle multiple search requests based on German title variations
-                    var aggregatedResult = await AggregateSearchResults(domain, queryParameters, titleSearchVariations, searchItem);
-                    if (!TryAggregateItems(aggregatedResult, inititalProcessedContent))
+                    aggregatedResult = await AggregateSearchResults(domain, queryParameters, titleSearchVariations, searchItem);
+                    if (!TryAggregateItems(aggregatedResult, initialContent) && releaseSearch == null)
                     {
                         return initialSearchResult;
                     }
+                }
 
+                if (releaseSearch != null)
+                {
+                    var target = aggregatedResult ?? new AggregatedSearchResult("application/xml", Encoding.UTF8);
+                    if (aggregatedResult == null)
+                    {
+                        TryAggregateItems(target, initialContent);
+                    }
+                    if (await AddReleaseSeasonResults(domain, queryParameters, releaseSearch, target))
+                    {
+                        aggregatedResult = target;
+                    }
+                }
+
+                if (aggregatedResult != null)
+                {
                     return Content(aggregatedResult.Content, aggregatedResult.ContentType, aggregatedResult.ContentEncoding);
                 }
 
-                initialSearchResult!.Content = inititalProcessedContent;
+                initialSearchResult.Content = initialContent;
                 return initialSearchResult;
             }
             catch (Exception ex)
@@ -104,7 +113,7 @@ namespace UmlautAdaptarr.Controllers
         }
 
 
-        private async Task<IActionResult> PerformSingleSearchRequest(string domain, IDictionary<string, string> queryParameters)
+        private async Task<ContentResult> PerformSingleSearchRequest(string domain, IDictionary<string, string> queryParameters)
         {
             var requestUrl = UrlUtilities.BuildUrl(domain, queryParameters);
             var responseMessage = await proxyRequestService.ProxyRequestAsync(HttpContext, requestUrl);
@@ -118,6 +127,62 @@ namespace UmlautAdaptarr.Controllers
             return Content(content, contentType, encoding);
         }
 
+        private async Task<bool> AddReleaseSeasonResults(string domain, IDictionary<string, string> queryParameters,
+            ReleaseRenameRules.ReleaseSeasonSearch search, AggregatedSearchResult result)
+        {
+            var query = new Dictionary<string, string>(queryParameters)
+            {
+                ["season"] = search.Season.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["q"] = search.Title
+            };
+            RemoveSeriesIdentifiers(query);
+            if (await AddMatchingReleases(query))
+            {
+                return true;
+            }
+
+            var episodeToken = search.Episode is int episode ? $"E{episode:D2}" : "";
+            query["t"] = "search";
+            query["q"] = $"{search.Title} S{search.Season:D2}{episodeToken}";
+            query.Remove("season");
+            query.Remove("ep");
+            return await AddMatchingReleases(query);
+
+            async Task<bool> AddMatchingReleases(Dictionary<string, string> parameters)
+            {
+                var response = await PerformSingleSearchRequest(domain, parameters);
+                try
+                {
+                    var matches = new List<XElement>();
+                    foreach (var item in XDocument.Parse(response.Content ?? "").Descendants("item"))
+                    {
+                        var title = item.Element("title");
+                        if (title == null || !search.Matches(title.Value) ||
+                            releaseRenameRules.CorrectTitle(title.Value) is not string corrected)
+                        {
+                            continue;
+                        }
+
+                        titleMatchingService.ApplyReleaseRename(title, corrected);
+                        matches.Add(item);
+                    }
+                    result.AggregateItems(matches);
+                    return matches.Count > 0;
+                }
+                catch (XmlException)
+                {
+                    return false;
+                }
+            }
+        }
+
+        private static void RemoveSeriesIdentifiers(IDictionary<string, string> query)
+        {
+            foreach (var identifier in SeriesIdentifiers)
+            {
+                query.Remove(identifier);
+            }
+        }
 
         private string ProcessContent(string content, SearchItem? searchItem)
         {
@@ -197,9 +262,10 @@ namespace UmlautAdaptarr.Controllers
 
     public class SearchController(ProxyRequestService proxyRequestService,
                                   TitleMatchingService titleMatchingService,
+                                  ReleaseRenameRules releaseRenameRules,
                                   SearchItemLookupService searchItemLookupService,
                                   IOptions<GlobalOptions> options,
-                                  ILogger<SearchControllerBase> logger) : SearchControllerBase(proxyRequestService, titleMatchingService, options, logger)
+                                  ILogger<SearchControllerBase> logger) : SearchControllerBase(proxyRequestService, titleMatchingService, releaseRenameRules, options, logger)
     {
         public readonly string[] LIDARR_CATEGORY_IDS = ["3000", "3010", "3020", "3040", "3050"];
         public readonly string[] READARR_CATEGORY_IDS = ["3030", "3130", "7000", "7010", "7020", "7030", "7100", "7110", "7120", "7130"];

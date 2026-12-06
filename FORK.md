@@ -14,6 +14,10 @@ Mit Compose kannst du das aktuelle Image ziehen und gezielt nur diesen Dienst ne
 docker compose up -d --no-deps --pull always umlautadaptarr
 ```
 
+Für einen Live-Test kannst du auf `ghcr.io/jobbedeluxe/umlautadaptarr:dev`
+wechseln und denselben Befehl ausführen. Entwicklungs-Releases aktualisieren
+`dev`. Für den Rückwechsel trage wieder `latest` ein.
+
 ## Original und Fork parallel betreiben
 
 Der folgende Aufbau ist für zwei gleichzeitig laufende Instanzen gedacht.
@@ -62,8 +66,11 @@ in der [TVDB-Staffelliste](https://thetvdb.com/series/off-to-bed-the-garden-soap
 Künftige Releases im selben Schema erhalten automatisch die nächste Staffelnummer.
 So wird `Ab.ins.Beet.Die.Garten-Soap.2014.S2027E01` zu
 `Ab.ins.Beet.Die.Garten-Soap.S23E01`. Auflösung, Sprache und Releasegruppe bleiben erhalten.
-Die Korrektur des Suchergebnisses greift, sobald der Indexer einen passenden Treffer
-im Feed liefert. In der Video-Datei wendet SABnzbd dieselbe Regel auf den Namen an.
+Bei einer Sonarr-Suche nach Staffel 22 fragt der Proxy zusätzlich Staffel 2026
+beim Indexer ab. Wenn die strukturierte Suche keinen passenden Treffer liefert,
+sucht er per Volltext, zum Beispiel nach `Ab ins Beet Die Garten Soap S2026E10`.
+Passende Treffer gehen mit der Sonarr-Nummer zurück an Prowlarr. SABnzbd verwendet
+dieselbe Zuordnung für den Dateinamen.
 
 Für deine eigenen Regeln kannst du eine Kopie der mitgelieferten JSON-Datei anlegen.
 Ergänze das Array beispielsweise um diese beiden Regeln:
@@ -73,6 +80,7 @@ Ergänze das Array beispielsweise um diese beiden Regeln:
   {
     "from": "Andere.Serie.S{season}E{episode}",
     "to": "Andere.Serie.S{season}E{episode}",
+    "searchTitle": "Andere Serie",
     "seasonAnchors": [
       { "from": 100, "to": 3 },
       { "from": 101, "to": 4 }
@@ -97,6 +105,11 @@ Dateien beim erneuten Aufruf erkennen.
 `maxEpisode` kann die Folgennummer bei Bedarf begrenzen. Die erste passende
 Regel gewinnt. Setze konkrete Ausnahmen daher vor die Staffelregel.
 Ein leeres Array `[]` deaktiviert die konfigurierten Regeln.
+
+Mit `searchTitle` schaltest du für eine Staffelregel auch die umgekehrte
+Indexer-Suche ein. Gib hier den Serientitel für die Suche an. Das optionale
+`tvdbId` ordnet die Regel auch Anfragen zu, die die Serie über eine TVDB-ID
+identifizieren, beispielsweise `"tvdbId": "161441"`.
 
 Für Compose wählst du die Kopie über `RELEASE_RENAME_RULES_FILE` aus. Spielst du
 zuerst das Update für einen bestehenden Fork ein, hole den neuen Stand mit

@@ -43,11 +43,7 @@ namespace UmlautAdaptarr.Services
                     var correctedTitle = mediaType == "tv" ? releaseRenameRules.CorrectTitle(originalTitle) : null;
                     if (correctedTitle != null && correctedTitle != originalTitle)
                     {
-                        if (_options.EnableChangedTitleCache)
-                        {
-                            cacheService.CacheTitleRename(correctedTitle, originalTitle);
-                        }
-                        titleElement.Value = correctedTitle;
+                        ApplyReleaseRename(titleElement, correctedTitle);
                         changed = true;
                         continue;
                     }
@@ -87,6 +83,15 @@ namespace UmlautAdaptarr.Services
             }
 
             return changed ? xDoc.ToString(SaveOptions.DisableFormatting) : content;
+        }
+
+        internal void ApplyReleaseRename(XElement title, string correctedTitle)
+        {
+            if (_options.EnableChangedTitleCache)
+            {
+                cacheService.CacheTitleRename(correctedTitle, title.Value);
+            }
+            title.Value = correctedTitle;
         }
 
         public void FindAndReplaceForBooksAndAudio(SearchItem searchItem, XElement titleElement, string originalTitle)

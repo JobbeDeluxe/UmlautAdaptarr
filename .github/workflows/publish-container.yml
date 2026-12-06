@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*-jobbe.*'
+      - 'dev-v*-jobbe.*'
   workflow_dispatch:
     inputs:
       tag:
@@ -34,8 +35,17 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         shell: bash
         run: |
-          version="${RELEASE_TAG#v}"
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
+          if [[ "$RELEASE_TAG" == dev-v* ]]; then
+            version="${RELEASE_TAG#dev-v}"
+            alias=dev
+            tag_pattern='refs/tags/dev-v*-jobbe.*'
+          else
+            version="${RELEASE_TAG#v}"
+            alias=latest
+            tag_pattern='refs/tags/v*-jobbe.*'
+          fi
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          image="$repository:$version"
           docker buildx create --use
           docker buildx build --platform linux/amd64 --load --tag "$image" --build-arg "VERSION=$version" .
           mock=$(mktemp -d)
@@ -60,10 +70,10 @@ jobs:
           done
           test "$(proxy_status)" = 407
           tags=(--tag "$image")
-          newest_tag=$(git ls-remote --refs --tags --sort=-version:refname origin 'refs/tags/v*-jobbe.*' |
+          newest_tag=$(git ls-remote --refs --tags --sort=-version:refname origin "$tag_pattern" |
             awk 'NR == 1 {print $2}')
           if [[ "$newest_tag" == "refs/tags/$RELEASE_TAG" ]]; then
-            tags+=(--tag "ghcr.io/${GITHUB_REPOSITORY,,}:latest")
+            tags+=(--tag "$repository:$alias")
           fi
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker buildx build --platform linux/amd64,linux/arm64 --push "${tags[@]}" \

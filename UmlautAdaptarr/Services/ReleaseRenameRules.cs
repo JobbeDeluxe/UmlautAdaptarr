@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using UmlautAdaptarr.Models;
 
 namespace UmlautAdaptarr.Services;
 
@@ -9,7 +10,7 @@ public sealed class ReleaseRenameRules
     private const string EpisodeToken = "{episode}";
     private const string SeasonToken = "{season}";
     private const string SuffixBoundary = @"(?=\z|[. _]+(?![. _]|EP?[0-9]|[0-9]+(?:\z|[. _-])))";
-    private readonly List<(Regex Pattern, string Replacement, int MaxEpisode, SeasonMapping? Season)> rules = [];
+    private readonly List<CompiledRule> rules = [];
 
     public ReleaseRenameRules(string path)
     {
@@ -30,20 +31,25 @@ public sealed class ReleaseRenameRules
             }
 
             var season = CreateSeasonMapping(rule);
+            if (rule.SearchTitle != null &&
+                (string.IsNullOrWhiteSpace(rule.SearchTitle) || season == null || from.Length != 2 || to.Length != 2))
+            {
+                throw new InvalidDataException("A searchTitle requires a continuous season rule that preserves {episode}.");
+            }
             var pattern = string.Concat(Regex.Split(rule.From!, @"(\{episode\}|\{season\})").Select(part => part switch
             {
                 EpisodeToken => @"(?<episode>[0-9]{1,3})",
                 SeasonToken => @"(?<season>[0-9]{1,4})",
                 _ => Regex.Escape(part)
             }));
-            rules.Add((new Regex(@"\A" + pattern + SuffixBoundary, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
-                rule.To, rule.MaxEpisode, season));
+            rules.Add(new CompiledRule(new Regex(@"\A" + pattern + SuffixBoundary, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+                rule.To, rule.MaxEpisode, season, rule.SearchTitle, rule.TvdbId));
         }
     }
 
     public string? CorrectTitle(string title)
     {
-        foreach (var (pattern, replacement, maxEpisode, season) in rules)
+        foreach (var (pattern, replacement, maxEpisode, season, _, _) in rules)
         {
             var match = pattern.Match(title);
             if (!match.Success)
@@ -71,6 +77,50 @@ public sealed class ReleaseRenameRules
         }
         return null;
     }
+
+    internal ReleaseSeasonSearch? GetReleaseSeasonSearch(IDictionary<string, string> query, SearchItem? item)
+    {
+        if (!query.TryGetValue("t", out var type) || type != "tvsearch" ||
+            !query.TryGetValue("season", out var seasonNumber) || !int.TryParse(seasonNumber, out var target) || target < 1)
+        {
+            return null;
+        }
+
+        int? episode = null;
+        if (query.TryGetValue("ep", out var ep) && !string.IsNullOrEmpty(ep))
+        {
+            if (!int.TryParse(ep, out var number) || number is < 1 or > 999)
+            {
+                return null;
+            }
+            episode = number;
+        }
+
+        query.TryGetValue("q", out var title);
+        query.TryGetValue("tvdbid", out var tvdbId);
+        tvdbId = string.IsNullOrEmpty(tvdbId) ? item?.ExternalId : tvdbId;
+        foreach (var (pattern, _, maxEpisode, season, searchTitle, configuredId) in rules)
+        {
+            if (searchTitle == null || season == null || episode > maxEpisode)
+            {
+                continue;
+            }
+
+            var titleKey = SearchKey(searchTitle);
+            var sameSeries = !string.IsNullOrEmpty(tvdbId) && configuredId != null
+                ? tvdbId == configuredId
+                : titleKey == SearchKey(title) || titleKey == SearchKey(item?.ExpectedTitle);
+            var source = (long)target - season.Offset;
+            if (sameSeries && source >= season.FirstSource && source <= 9999 && source != target)
+            {
+                return new ReleaseSeasonSearch(searchTitle, (int)source, episode, maxEpisode, pattern);
+            }
+        }
+        return null;
+    }
+
+    private static string SearchKey(string? title) =>
+        string.Concat((title ?? "").Where(char.IsLetterOrDigit)).ToUpperInvariant();
 
     private static SeasonMapping? CreateSeasonMapping(Rule rule)
     {
@@ -104,11 +154,34 @@ public sealed class ReleaseRenameRules
         [property: JsonPropertyName("from")] string? From,
         [property: JsonPropertyName("to")] string? To,
         [property: JsonPropertyName("maxEpisode")] int MaxEpisode = 999,
-        [property: JsonPropertyName("seasonAnchors")] SeasonAnchor[]? SeasonAnchors = null);
+        [property: JsonPropertyName("seasonAnchors")] SeasonAnchor[]? SeasonAnchors = null,
+        [property: JsonPropertyName("searchTitle")] string? SearchTitle = null,
+        [property: JsonPropertyName("tvdbId")] string? TvdbId = null);
 
     private sealed record SeasonAnchor(
         [property: JsonPropertyName("from")] int From,
         [property: JsonPropertyName("to")] int To);
 
     private sealed record SeasonMapping(int FirstSource, int Offset);
+
+    private sealed record CompiledRule(Regex Pattern, string Replacement, int MaxEpisode, SeasonMapping? Season,
+        string? SearchTitle, string? TvdbId);
+
+    internal sealed record ReleaseSeasonSearch(string Title, int Season, int? Episode, int MaxEpisode, Regex Pattern)
+    {
+        public bool Matches(string? releaseTitle)
+        {
+            if (releaseTitle == null)
+            {
+                return false;
+            }
+            var match = Pattern.Match(releaseTitle);
+            if (!match.Success || int.Parse(match.Groups["season"].Value) != Season)
+            {
+                return false;
+            }
+            var number = int.Parse(match.Groups["episode"].Value);
+            return number >= 1 && number <= MaxEpisode && (Episode == null || Episode == number);
+        }
+    }
 }

@@ -2,6 +2,8 @@
   {
     "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S{season}E{episode}",
     "to": "Ab.ins.Beet.Die.Garten-Soap.S{season}E{episode}",
+    "searchTitle": "Ab ins Beet Die Garten Soap",
+    "tvdbId": "161441",
     "seasonAnchors": [
       { "from": 2005, "to": 1 },
       { "from": 2025, "to": 21 },

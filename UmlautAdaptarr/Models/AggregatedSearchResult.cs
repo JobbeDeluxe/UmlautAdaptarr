@@ -25,8 +25,11 @@ namespace UmlautAdaptarr.Models
         public void AggregateItems(string content)
         {
             var xDoc = XDocument.Parse(content);
-            var items = xDoc.Descendants("item");
+            AggregateItems(xDoc.Descendants("item"));
+        }
 
+        public void AggregateItems(IEnumerable<XElement> items)
+        {
             foreach (var item in items)
             {
                 var itemAsString = item.ToString();

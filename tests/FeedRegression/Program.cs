@@ -2,6 +2,7 @@ using System.Net;
 using System.Xml.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,6 +25,8 @@ var options = Options.Create(new GlobalOptions { UserAgent = "", EnableChangedTi
 var searchLogger = new RecordingLogger<SearchControllerBase>();
 var rules = new ReleaseRenameRules(Path.Combine(AppContext.BaseDirectory, "release-renames.json"));
 var matcher = new TitleMatchingService(cache, NullLogger<TitleMatchingService>.Instance, options, rules);
+cache.CacheSearchItem(new SearchItem(22, "161441", "Ab ins Beet Die Garten Soap",
+    "Ab ins Beet! Die Garten-Soap", "Ab ins Beet Die Garten Soap", "tv", null));
 var malformedItem = new SearchItem(1, "1", "Defektes Album", "Defektes Album", null, "audio", null, "Defekter Interpret");
 cache.CacheSearchItem(malformedItem);
 malformedItem.TitleMatchVariations = [null!];
@@ -131,19 +134,71 @@ if (response.Content != unparseable || searchLogger.Messages.Any(message => mess
     throw new Exception("The feed fallback or diagnostic logging failed.");
 }
 
-Console.WriteLine("Passed audio-only, mixed, Ab ins Beet, and malformed-feed regression checks.");
+const string nativeRelease = "Ab.ins.Beet!.Die.Garten-Soap.S22E10.GERMAN.DOKU.1080p.WEB.x264-enJOY";
+var requested = new List<Dictionary<string, Microsoft.Extensions.Primitives.StringValues>>();
+var tvResponse = await RunSearchWithQuery(uri =>
+{
+    var query = QueryHelpers.ParseQuery(uri.Query);
+    requested.Add(query);
+    if (query["t"] == "search" && query["q"] == "Ab ins Beet Die Garten Soap S2026E10")
+    {
+        return Feed(("", beetRelease), ("5040", beetRelease.Replace("E10", "E11")),
+            ("5040", beetRelease.Replace("Ab.ins.Beet", "Andere.Serie")));
+    }
+
+    return query["season"] == "22" ? Feed(("5040", nativeRelease)) : Feed();
+}, "season-text.example", "?t=tvsearch&apikey=mock-key&cat=5040&season=22&ep=10&q=Ab+ins+Beet+Die+Garten+Soap&tvdbid=161441");
+Check(Titles(XDocument.Parse(tvResponse.Content!)), nativeRelease, correctedBeetRelease);
+if (requested[0]["season"] != "22" || requested[0]["tvdbid"] != "161441" ||
+    requested.Count(q => q["t"] == "tvsearch" && q["season"] == "2026" && q["ep"] == "10" && !q.ContainsKey("tvdbid")) != 1 ||
+    requested.Count(q => q["t"] == "search" && !q.ContainsKey("season") && !q.ContainsKey("ep")) != 1 ||
+    requested.Any(q => q["apikey"] != "mock-key" || q["cat"] != "5040"))
+{
+    throw new Exception("The mapped search lost filters or did not use the correct season.");
+}
+
+var structuredResponse = await RunSearchWithQuery(uri =>
+{
+    var query = QueryHelpers.ParseQuery(uri.Query);
+    if (query["t"] == "search")
+    {
+        throw new Exception("The text fallback must not run when the mapped structured search finds a release.");
+    }
+    return query["season"] == "2026" ? Feed(("5040", beetRelease)) : Feed();
+}, "season-structured.example", "?t=tvsearch&season=22&ep=10&q=Ab+ins+Beet+Die+Garten+Soap");
+Check(Titles(XDocument.Parse(structuredResponse.Content!)), correctedBeetRelease);
+
+var unmappedResponse = await RunSearchWithQuery(uri =>
+{
+    var query = QueryHelpers.ParseQuery(uri.Query);
+    if (query["season"] != "22" || query["t"] != "tvsearch")
+    {
+        throw new Exception("An unmapped series triggered an alternate search.");
+    }
+    return Feed();
+}, "unmapped.example", "?t=tvsearch&season=22&ep=10");
+Check(Titles(XDocument.Parse(unmappedResponse.Content!)));
+
+Console.WriteLine("Passed audio-only, mixed, bidirectional Ab ins Beet, and malformed-feed regression checks.");
 
 async Task<XDocument> Search(string feed, string domain) => XDocument.Parse((await RunSearch(feed, domain)).Content!);
 
-async Task<ContentResult> RunSearch(string feed, string domain)
+Task<ContentResult> RunSearch(string feed, string domain) => RunSearchWithQuery(_ => feed, domain);
+
+async Task<ContentResult> RunSearchWithQuery(Func<Uri, string> feed, string domain, string? query = null)
 {
     using var factory = new FeedClientFactory(feed);
     var proxy = new ProxyRequestService(factory, NullLogger<ProxyRequestService>.Instance, memory, options);
-    var controller = new SearchController(proxy, matcher, null!, options, searchLogger)
+    var controller = new SearchController(proxy, matcher, rules, new SearchItemLookupService(cache, null!), options, searchLogger)
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };
     controller.Request.Method = HttpMethods.Get;
+    if (query != null)
+    {
+        controller.Request.QueryString = new QueryString(query);
+        return (ContentResult)await controller.TVSearch("_", domain);
+    }
     return (ContentResult)await controller.GenericSearch("_", domain);
 }
 
@@ -163,17 +218,17 @@ static void Check(IEnumerable<string> actual, params string[] expected)
     }
 }
 
-sealed class FeedClientFactory(string feed) : IHttpClientFactory, IDisposable
+sealed class FeedClientFactory(Func<Uri, string> feed) : IHttpClientFactory, IDisposable
 {
     private readonly HttpClient client = new(new FeedHandler(feed));
 
     public HttpClient CreateClient(string name) => client;
     public void Dispose() => client.Dispose();
 
-    private sealed class FeedHandler(string feed) : HttpMessageHandler
+    private sealed class FeedHandler(Func<Uri, string> feed) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(feed) });
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(feed(request.RequestUri!)) });
     }
 }
 
