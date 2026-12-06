@@ -20,6 +20,9 @@
 
   <ItemGroup>
     <Content Update="release-renames.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="SettingsUi/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../scripts/sabnzbd-release-rename.py" Link="sabnzbd-release-rename.py"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

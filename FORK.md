@@ -58,20 +58,57 @@ Compose-Datei, wenn sie bei einer Neuerstellung des Containers bestehen bleiben 
 
 ## Eigenes Titel-Backend verwenden
 
-Wenn das Titel-Backend im selben Docker-Netz läuft, ergänze im bestehenden
-UmlautAdaptarr-Dienst:
+Standard für TVDB-ID-Abfragen ist `https://umlautadaptarr.unlimited8.de/api/v1`.
+Bei fehlenden Titeln und Ausfällen greift der Fork auf die bisherige PCJones-API
+zurück. Wer ein anderes Backend betreibt, kann die Basis-URL in den
+Einstellungen ändern. Alternativ kann sie per Compose gesetzt werden. Für ein
+Backend im selben Docker-Netz sieht das zum Beispiel so aus:
 
 ```yaml
 environment:
   Settings__TitleApiPrimaryHost: "http://umlautadaptarr-backend:8080/api/v1"
 ```
 
-Diese URL wird bei der Synchronisierung aus Sonarr für bekannte TVDB-IDs zuerst
-abgefragt. Fehlende Titel und Ausfälle gehen weiterhin an die in
-`Settings__UmlautAdaptarrApiHost` konfigurierte Titel-API. Wenn nur ein Titel
-vorliegt, ermittelt der bestehende Suchweg die TVDB-ID. Der TheTVDB-Key bleibt
-im Backend. Im UmlautAdaptarr-Log zeigt `Primary title backend provided … TV titles`
-an, wie viele Titel der eigene Dienst bei der Synchronisierung geliefert hat.
+Im UmlautAdaptarr-Log zeigt `Primary title backend provided … TV titles` an,
+wie viele Titel der erste Anbieter bei der Synchronisierung geliefert hat.
+Der TheTVDB-Key bleibt im Backend. Eine gespeicherte URL aus der Settings-Seite
+hat Vorrang vor Compose. Ein leeres URL-Feld verwendet wieder die Compose-Einstellung
+oder den Standard.
+
+## Settings-Seite öffnen
+
+Ergänze beim bestehenden UmlautAdaptarr-Dienst unter `ports:` den HTTP-Port für
+die Einstellungen. Unter `volumes:` kommt die Ablage für die gespeicherten
+Einstellungen hinzu. Vorhandene Einträge bleiben in den jeweiligen Listen.
+
+```yaml
+ports:
+  - "127.0.0.1:5005:5005"
+volumes:
+  - "./umlautadaptarr-settings:/app/settings-data"
+environment:
+  Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:-}"
+```
+
+Lege `UMLAUTADAPTARR_SETTINGS_KEY` in der lokalen `.env` des Stacks fest.
+Wenn bereits `Settings__ApiKey` gesetzt ist, kann dieser auch für den
+Browser-Login verwendet werden, solange kein separater Settings-Key gesetzt
+ist. Der Benutzername lautet `admin`.
+
+Die Seite öffnet sich unter `http://127.0.0.1:5005/settings` auf dem Docker-Host.
+Von einem anderen Rechner kannst du den Port per SSH weiterleiten und dieselbe
+Adresse im Browser öffnen.
+
+```sh
+ssh -N -L 5005:127.0.0.1:5005 root@192.168.178.19
+```
+
+Der Editor unterstützt JSON-Import, Vorschau für die Indexer-Suche und den
+Release-Namen sowie Downloads der gespeicherten Regeldatei und des SABnzbd-Skripts.
+Gespeicherte Regeln wirken bei der nächsten Suche. Falls du eine Regeldatei
+unter `/app/release-renames.json` eingebunden hast, übernimmt der Editor sie
+als Ausgangspunkt. Browser-Änderungen werden in `settings-data/settings.json`
+gespeichert.
 
 ## Serien und Episoden zuordnen
 

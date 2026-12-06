@@ -13,7 +13,10 @@
         /// <summary>
         /// Optional base URL for the primary title backend. The legacy title API handles missing results.
         /// </summary>
-        public string? TitleApiPrimaryHost { get; set; }
+        public string? TitleApiPrimaryHost { get; set; } = "https://umlautadaptarr.unlimited8.de/api/v1";
+
+        public string? SettingsAdminKey { get; set; }
+        public string? SettingsDataDirectory { get; set; }
 
         /// <summary>
         /// The User-Agent string used in HTTP requests.

@@ -11,11 +11,23 @@ public sealed class ReleaseRenameRules
     private const string SeasonToken = "{season}";
     private const string SuffixBoundary = @"(?=\z|[. _]+(?![. _]|EP?[0-9]|[0-9]+(?:\z|[. _-])))";
     private readonly List<CompiledRule> rules = [];
+    private ReleaseRenameRules? savedRules;
 
-    public ReleaseRenameRules(string path)
+    public ReleaseRenameRules(string path) : this(ReadDefinitions(File.ReadAllText(path)))
     {
-        var definitions = JsonSerializer.Deserialize<Rule[]>(File.ReadAllText(path))
-            ?? throw new InvalidDataException("Release rename rules must be a JSON array.");
+    }
+
+    internal static ReleaseRenameRules Parse(string json) => new(ReadDefinitions(json));
+
+    internal void UseSavedRules(ReleaseRenameRules settings) => Volatile.Write(ref savedRules, settings);
+
+    private static Rule[] ReadDefinitions(string json) => JsonSerializer.Deserialize<Rule[]>(json)
+        ?? throw new InvalidDataException("Release rename rules must be a JSON array.");
+
+    private List<CompiledRule> ActiveRules => Volatile.Read(ref savedRules)?.rules ?? rules;
+
+    private ReleaseRenameRules(Rule[] definitions)
+    {
         foreach (var rule in definitions)
         {
             if (rule is null || !IsValidStem(rule.From) || !IsValidStem(rule.To) || rule.MaxEpisode is < 1 or > 999)
@@ -49,7 +61,7 @@ public sealed class ReleaseRenameRules
 
     public string? CorrectTitle(string title)
     {
-        foreach (var (pattern, replacement, maxEpisode, season, _, _) in rules)
+        foreach (var (pattern, replacement, maxEpisode, season, _, _) in ActiveRules)
         {
             var match = pattern.Match(title);
             if (!match.Success)
@@ -99,7 +111,7 @@ public sealed class ReleaseRenameRules
         query.TryGetValue("q", out var title);
         query.TryGetValue("tvdbid", out var tvdbId);
         tvdbId = string.IsNullOrEmpty(tvdbId) ? item?.ExternalId : tvdbId;
-        foreach (var (pattern, _, maxEpisode, season, searchTitle, configuredId) in rules)
+        foreach (var (pattern, _, maxEpisode, season, searchTitle, configuredId) in ActiveRules)
         {
             if (searchTitle == null || season == null || episode > maxEpisode)
             {

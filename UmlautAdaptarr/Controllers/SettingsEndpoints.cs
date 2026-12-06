@@ -1,0 +1,128 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using UmlautAdaptarr.Options;
+using UmlautAdaptarr.Services;
+
+namespace UmlautAdaptarr.Controllers;
+
+internal static class SettingsEndpoints
+{
+    private const int MaxRequestBytes = 256 * 1024;
+    private static readonly JsonSerializerOptions ExportOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    public static void MapSettings(this WebApplication app, GlobalOptions options)
+    {
+        var adminKey = string.IsNullOrWhiteSpace(options.SettingsAdminKey) ? options.ApiKey : options.SettingsAdminKey;
+        var group = app.MapGroup("/settings").AddEndpointFilter(async (invocation, next) =>
+        {
+            var context = invocation.HttpContext;
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            if (string.IsNullOrWhiteSpace(adminKey))
+            {
+                return Results.NotFound();
+            }
+            if (!IsAuthorized(context.Request.Headers.Authorization.ToString(), adminKey))
+            {
+                context.Response.Headers.WWWAuthenticate = "Basic realm=\"UmlautAdaptarr settings\", charset=\"UTF-8\"";
+                return Results.Unauthorized();
+            }
+            if (!HttpMethods.IsGet(context.Request.Method) &&
+                context.Request.Headers["X-UmlautAdaptarr-Settings"] != "1")
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+            return await next(invocation);
+        });
+
+        group.MapGet("", () => UiFile("index.html", "text/html; charset=utf-8"));
+        group.MapGet("/ui.css", () => UiFile("ui.css", "text/css; charset=utf-8"));
+        group.MapGet("/ui.js", () => UiFile("ui.js", "text/javascript; charset=utf-8"));
+        group.MapGet("/api", (SettingsStore store) => Results.Ok(new
+        {
+            settings = store.Current,
+            effectivePrimaryHost = store.PrimaryHost,
+            configuredPrimaryHost = options.TitleApiPrimaryHost
+        }));
+        group.MapPut("/api", Save).WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));
+        group.MapPost("/preview", Preview).WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));
+        group.MapGet("/release-renames.json", (SettingsStore store) => Results.File(
+            JsonSerializer.SerializeToUtf8Bytes(store.Current.Rules, ExportOptions),
+            "application/json", "release-renames.json"));
+        group.MapGet("/sabnzbd-release-rename.py", () => Results.File(
+            Path.Combine(AppContext.BaseDirectory, "sabnzbd-release-rename.py"),
+            "text/x-python", "sabnzbd-release-rename.py"));
+    }
+
+    private static IResult UiFile(string name, string contentType) =>
+        Results.File(Path.Combine(AppContext.BaseDirectory, "SettingsUi", name), contentType);
+
+    private static IResult Save(SettingsDraft draft, SettingsStore store, ILogger<SettingsStore> logger)
+    {
+        try
+        {
+            store.Save(draft);
+            return Results.Ok(new { effectivePrimaryHost = store.PrimaryHost });
+        }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException)
+        {
+            return Results.BadRequest(new { error = ex.Message });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Unable to write the settings data directory.");
+            return Results.Problem("Das Settings-Verzeichnis ist nicht beschreibbar.", statusCode: 500);
+        }
+    }
+
+    private static IResult Preview(PreviewRequest request)
+    {
+        try
+        {
+            SettingsStore.Validate(request.Settings, out var rules);
+            var query = new Dictionary<string, string>
+            {
+                ["t"] = "tvsearch",
+                ["q"] = request.SearchTitle ?? "",
+                ["season"] = request.Season?.ToString() ?? "",
+                ["ep"] = request.Episode?.ToString() ?? ""
+            };
+            if (!string.IsNullOrWhiteSpace(request.TvdbId))
+            {
+                query["tvdbid"] = request.TvdbId;
+            }
+            var search = rules.GetReleaseSeasonSearch(query, null);
+            var episode = search?.Episode is int number ? $"E{number:D2}" : "";
+            return Results.Ok(new
+            {
+                search = search == null ? null : $"{search.Title} S{search.Season:D2}{episode}",
+                release = string.IsNullOrWhiteSpace(request.ReleaseTitle) ? null : rules.CorrectTitle(request.ReleaseTitle)
+            });
+        }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException)
+        {
+            return Results.BadRequest(new { error = ex.Message });
+        }
+    }
+
+    private static bool IsAuthorized(string header, string key)
+    {
+        if (!header.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        Span<byte> decoded = stackalloc byte[1024];
+        if (!Convert.TryFromBase64String(header[6..], decoded, out var bytes))
+        {
+            return false;
+        }
+        var expected = Encoding.UTF8.GetBytes($"admin:{key}");
+        return CryptographicOperations.FixedTimeEquals(decoded[..bytes], expected);
+    }
+
+    private sealed record PreviewRequest(SettingsDraft Settings, string? SearchTitle, string? TvdbId,
+        int? Season, int? Episode, string? ReleaseTitle);
+}

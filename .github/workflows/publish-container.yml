@@ -56,7 +56,8 @@ jobs:
           mock_pid=$!
           container=$(docker run --detach --network host \
             -e Sonarr__0__Enabled=true -e Sonarr__0__Host=http://127.0.0.1:19899 \
-            -e Sonarr__0__ApiKey=smoke -e Settings__ApiKey=smoke "$image")
+            -e Sonarr__0__ApiKey=smoke -e Settings__ApiKey=smoke \
+            -e Settings__SettingsAdminKey=smoke-settings "$image")
           trap 'docker logs "$container"; docker rm -f "$container"; kill "$mock_pid"' EXIT
           proxy_status() {
             curl --silent --output /dev/null --write-out '%{http_code}' --max-time 1 \
@@ -69,6 +70,22 @@ jobs:
             sleep 1
           done
           test "$(proxy_status)" = 407
+          settings="http://127.0.0.1:5005/settings"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$settings")" = 401
+          curl -fsS --user admin:smoke-settings "$settings" | grep 'Einstellungen' >/dev/null
+          curl -fsS --user admin:smoke-settings "$settings/sabnzbd-release-rename.py" | grep 'release-renames.json' >/dev/null
+          draft=$(jq -n --slurpfile rules UmlautAdaptarr/release-renames.json \
+            '{primaryTitleApiHost:"", rules:$rules[0]}')
+          preview=$(jq -n --argjson settings "$draft" \
+            '{settings:$settings,tvdbId:"161441",season:22,episode:10,releaseTitle:"Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German"}')
+          curl -fsS --user admin:smoke-settings -H 'Content-Type: application/json' \
+            -H 'X-UmlautAdaptarr-Settings: 1' -d "$preview" "$settings/preview" |
+            jq -e '.search == "Ab ins Beet Die Garten Soap S2026E10" and .release == "Ab.ins.Beet.Die.Garten-Soap.S22E10.German"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' --user admin:smoke-settings \
+            -X PUT -H 'Content-Type: application/json' -d "$draft" "$settings/api")" = 403
+          curl -fsS --user admin:smoke-settings -X PUT -H 'Content-Type: application/json' \
+            -H 'X-UmlautAdaptarr-Settings: 1' -d "$draft" "$settings/api" |
+            jq -e '.effectivePrimaryHost == "https://umlautadaptarr.unlimited8.de/api/v1"'
           tags=(--tag "$image")
           newest_tag=$(git ls-remote --refs --tags --sort=-version:refname origin "$tag_pattern" |
             awk 'NR == 1 {print $2}')

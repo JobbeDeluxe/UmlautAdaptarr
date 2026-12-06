@@ -9,13 +9,15 @@ using UmlautAdaptarr.Utilities;
 
 namespace UmlautAdaptarr.Services
 {
-    public class TitleApiService(IHttpClientFactory clientFactory, ILogger<TitleApiService> logger, IOptions<GlobalOptions> options)
+    public class TitleApiService(IHttpClientFactory clientFactory, ILogger<TitleApiService> logger, IOptions<GlobalOptions> options,
+        SettingsStore? settings = null)
     {
         public const string PrimaryClientName = "PrimaryTitleApi";
         public GlobalOptions Options { get; } = options.Value;
 
         private DateTime lastRequestTime = DateTime.MinValue;
-        private long primaryRetryAfterTicks;
+        private PrimaryFailure? primaryFailure;
+        private string? PrimaryHost => settings?.PrimaryHost ?? Options.TitleApiPrimaryHost;
 
         private async Task EnsureMinimumDelayAsync()
         {
@@ -85,7 +87,7 @@ namespace UmlautAdaptarr.Services
         {
             var ids = tvdbIds.Distinct(StringComparer.Ordinal).ToArray();
             var primaryResults = new ConcurrentDictionary<string, (string? germanTitle, string[]? aliases)>();
-            if (!string.IsNullOrWhiteSpace(Options.TitleApiPrimaryHost))
+            if (!string.IsNullOrWhiteSpace(PrimaryHost))
             {
                 await Parallel.ForEachAsync(ids, new ParallelOptions { MaxDegreeOfParallelism = 4 }, async (id, cancellationToken) =>
                 {
@@ -112,8 +114,10 @@ namespace UmlautAdaptarr.Services
         private async Task<(string? germanTitle, string[]? aliases)?> FetchPrimaryTitleAsync(string externalId,
             CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(Options.TitleApiPrimaryHost) ||
-                Volatile.Read(ref primaryRetryAfterTicks) > DateTime.UtcNow.Ticks ||
+            var host = PrimaryHost;
+            var failure = Volatile.Read(ref primaryFailure);
+            if (string.IsNullOrWhiteSpace(host) ||
+                (failure?.Host == host && failure.RetryAfter > DateTime.UtcNow) ||
                 !int.TryParse(externalId, out var tvdbId) || tvdbId < 1)
             {
                 return null;
@@ -121,10 +125,10 @@ namespace UmlautAdaptarr.Services
 
             try
             {
-                var endpoint = $"{Options.TitleApiPrimaryHost.TrimEnd('/')}/tvshow_german.php?tvdbid={tvdbId}";
+                var endpoint = $"{host.TrimEnd('/')}/tvshow_german.php?tvdbid={tvdbId}";
                 if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
                 {
-                    DelayPrimaryRetry("invalid URL");
+                    DelayPrimaryRetry(host, "invalid URL");
                     return null;
                 }
 
@@ -136,7 +140,7 @@ namespace UmlautAdaptarr.Services
                 }
                 if (!response.IsSuccessStatusCode)
                 {
-                    DelayPrimaryRetry($"HTTP {(int)response.StatusCode}");
+                    DelayPrimaryRetry(host, $"HTTP {(int)response.StatusCode}");
                     return null;
                 }
 
@@ -154,15 +158,16 @@ namespace UmlautAdaptarr.Services
             catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or NotSupportedException ||
                 (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
             {
-                DelayPrimaryRetry(ex.GetType().Name);
+                DelayPrimaryRetry(host, ex.GetType().Name);
                 return null;
             }
         }
 
-        private void DelayPrimaryRetry(string reason)
+        private void DelayPrimaryRetry(string host, string reason)
         {
             var now = DateTime.UtcNow;
-            if (Interlocked.Exchange(ref primaryRetryAfterTicks, now.AddMinutes(1).Ticks) <= now.Ticks)
+            var previous = Interlocked.Exchange(ref primaryFailure, new PrimaryFailure(host, now.AddMinutes(1)));
+            if (previous?.Host != host || previous.RetryAfter <= now)
             {
                 logger.LogWarning("Primary title backend unavailable ({Reason}); using the fallback title API.", reason);
             }
@@ -273,5 +278,6 @@ namespace UmlautAdaptarr.Services
 
         private sealed record PrimaryTitleResponse(string? Status, int TvdbId, string? GermanTitle, TitleAlias?[]? Aliases);
         private sealed record TitleAlias(string? Name);
+        private sealed record PrimaryFailure(string Host, DateTime RetryAfter);
     }
 }

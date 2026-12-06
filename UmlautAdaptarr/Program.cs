@@ -1,6 +1,8 @@
 using System.Net;
 using Serilog;
 using Serilog.Filters;
+using UmlautAdaptarr.Controllers;
+using UmlautAdaptarr.Options;
 using UmlautAdaptarr.Routing;
 using UmlautAdaptarr.Services;
 using UmlautAdaptarr.Services.Factory;
@@ -48,6 +50,7 @@ internal class Program
         builder.AddTitleLookupService();
         builder.Services.AddSingleton<SearchItemLookupService>();
         builder.Services.AddSingleton(new ReleaseRenameRules(Path.Combine(AppContext.BaseDirectory, "release-renames.json")));
+        builder.Services.AddSingleton<SettingsStore>();
         builder.Services.AddSingleton<TitleMatchingService>();
         await builder.AddSonarrSupport();
         await builder.AddLidarrSupport();
@@ -59,6 +62,8 @@ internal class Program
         builder.Services.AddSingleton<IHostedService, HttpProxyService>();
 
         var app = builder.Build();
+        _ = app.Services.GetRequiredService<SettingsStore>();
+        app.MapSettings(app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<GlobalOptions>>().Value);
 
         Helper.ShowLogo();
 

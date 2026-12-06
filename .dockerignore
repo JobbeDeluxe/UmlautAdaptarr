@@ -2,3 +2,4 @@
 .env.umlautadaptarr-fork
 **/bin
 **/obj
+**/settings-data

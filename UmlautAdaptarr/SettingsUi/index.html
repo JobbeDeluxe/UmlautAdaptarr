@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UmlautAdaptarr – Einstellungen</title>
+  <link rel="stylesheet" href="/settings/ui.css">
+  <script defer src="/settings/ui.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="/settings">UmlautAdaptarr</a>
+      <h1>Einstellungen</h1>
+      <nav aria-label="Abschnitte">
+        <a href="#titelquelle">Titelquelle</a>
+        <a href="#serienregeln">Serienregeln</a>
+        <a href="#vorschau">Vorschau</a>
+        <a href="#sabnzbd">SABnzbd</a>
+      </nav>
+    </header>
+
+    <div id="editor" hidden>
+      <section id="titelquelle">
+        <h2>Titelquelle</h2>
+        <label for="backend">Abweichende Backend-URL</label>
+        <input id="backend" type="url" autocomplete="off" spellcheck="false">
+        <p>Aktiv <output id="effective-backend"></output></p>
+        <small>Leer übernimmt die serverseitige Einstellung. Der TheTVDB-Key bleibt im Backend.</small>
+      </section>
+
+      <section id="serienregeln">
+        <h2>Serienregeln</h2>
+        <div class="rule-picker">
+          <label for="rule-picker">Regel auswählen</label>
+          <select id="rule-picker"></select>
+          <div class="actions">
+            <button type="button" id="add-rule">Neue Regel</button>
+            <button type="button" id="remove-rule">Regel entfernen</button>
+            <button type="button" id="import-button">JSON importieren</button>
+            <input id="import-rules" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <fieldset id="rule-fields">
+          <legend>Ausgewählte Regel</legend>
+          <div class="fields">
+            <label>Release-Muster <input id="from" spellcheck="false" placeholder="Serie.S{season}E{episode}"></label>
+            <label>Sonarr-Muster <input id="to" spellcheck="false" placeholder="Serie.S{season}E{episode}"></label>
+            <label>Suchname <input id="search-title" placeholder="Serie"></label>
+            <label>TVDB-ID <input id="tvdb-id" inputmode="numeric" placeholder="161441"></label>
+            <label>Staffelpaare <textarea id="anchors" rows="3" spellcheck="false" placeholder="2025 = 21&#10;2026 = 22"></textarea></label>
+            <label>Höchste Folgennummer <input id="max-episode" type="number" min="1" max="999" placeholder="Optional"></label>
+          </div>
+          <small>Gib für fortlaufende Staffeln mindestens zwei Paare ein, je eins pro Zeile.</small>
+        </fieldset>
+      </section>
+
+      <section id="vorschau">
+        <h2>Vorschau</h2>
+        <div class="fields">
+          <label>Serientitel für die Suche <input id="preview-title" placeholder="Ab ins Beet Die Garten Soap"></label>
+          <label>TVDB-ID für die Suche <input id="preview-id" inputmode="numeric" placeholder="Optional"></label>
+          <label>Sonarr-Staffel <input id="preview-season" type="number" min="1" max="9999" placeholder="22"></label>
+          <label>Sonarr-Folge <input id="preview-episode" type="number" min="1" max="999" placeholder="10"></label>
+          <label class="wide">Release-Name <input id="preview-release" spellcheck="false" placeholder="Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German.1080p"></label>
+        </div>
+        <button type="button" id="run-preview">Vorschau berechnen</button>
+        <dl aria-live="polite">
+          <dt>Indexer-Suche</dt><dd id="search-result">–</dd>
+          <dt>Titel für Sonarr</dt><dd id="release-result">–</dd>
+        </dl>
+      </section>
+
+      <section id="sabnzbd">
+        <h2>SABnzbd</h2>
+        <p>Lege das Skript und die gespeicherte Regeldatei gemeinsam in den Scripts-Ordner von SABnzbd.</p>
+        <div class="actions">
+          <a class="download" href="/settings/release-renames.json">Gespeicherte Regeln herunterladen</a>
+          <a class="download" href="/settings/sabnzbd-release-rename.py">SABnzbd-Skript herunterladen</a>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <p id="status" role="status">Einstellungen werden geladen …</p>
+      <button type="button" id="save" class="primary" disabled>Speichern</button>
+    </footer>
+  </main>
+</body>
+</html>
