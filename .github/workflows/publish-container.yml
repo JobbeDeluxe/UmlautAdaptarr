@@ -59,8 +59,14 @@ jobs:
             sleep 1
           done
           test "$(proxy_status)" = 407
+          tags=(--tag "$image")
+          newest_tag=$(git ls-remote --refs --tags --sort=-version:refname origin 'refs/tags/v*-jobbe.*' |
+            awk 'NR == 1 {print $2}')
+          if [[ "$newest_tag" == "refs/tags/$RELEASE_TAG" ]]; then
+            tags+=(--tag "ghcr.io/${GITHUB_REPOSITORY,,}:latest")
+          fi
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx build --platform linux/amd64,linux/arm64 --push --tag "$image" \
+          docker buildx build --platform linux/amd64,linux/arm64 --push "${tags[@]}" \
             --build-arg "VERSION=$version" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.version=$version" \
