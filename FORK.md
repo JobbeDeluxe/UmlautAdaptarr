@@ -176,6 +176,37 @@ RELEASE_RENAME_RULES_FILE=/pfad/release-renames.json docker compose -f compose.f
 
 ## Dateinamen mit SABnzbd korrigieren
 
+### Gemeinsamen Scripts-Ordner automatisch befüllen
+
+Wenn beide Container auf demselben Docker-Host laufen, binde denselben
+Host-Ordner in beide ein. Du kannst einen vorhandenen SABnzbd-Scripts-Ordner
+weiterverwenden. Passe den Beispielpfad an deinen Stack an:
+
+```yaml
+services:
+  umlautadaptarr:
+    volumes:
+      - "/BIG/Docker/plex/sabnzbd-scripts:/app/sabnzbd-scripts"
+    environment:
+      Settings__SabnzbdScriptsDirectory: "/app/sabnzbd-scripts"
+  sabnzbd:
+    volumes:
+      - "/BIG/Docker/plex/sabnzbd-scripts:/scripts:ro"
+```
+
+In SABnzbd trägst du `/scripts` unter **Folders → Scripts Folder** ein und
+wählst `sabnzbd-release-rename.py` als Skript für deine Sonarr-Kategorie.
+Wenn der Scripts-Ordner bereits eingerichtet ist, übernimm dessen vorhandenen
+Containerpfad und den zugehörigen Host-Ordner.
+
+UmlautAdaptarr legt dort beim Start das ausführbare Skript und
+`release-renames.json` ab. Beim Speichern in der Settings-Seite aktualisiert
+sich die Regeldatei innerhalb von etwa zehn Sekunden. Ein neues Image kann beim
+Start auch das Skript aktualisieren. Der Export verwaltet nur diese beiden
+Dateien. SABnzbd liest die aktuelle Regeldatei bei jedem Job.
+
+### Dateien einzeln bereitstellen
+
 Damit auch die entpackte MKV vor dem Import den korrigierten Namen erhält:
 
 1. Lege `scripts/sabnzbd-release-rename.py` und dieselbe `release-renames.json`

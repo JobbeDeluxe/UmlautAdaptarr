@@ -176,6 +176,10 @@ request("/settings/api").then(result => {
   byId("backend").value = result.settings.primaryTitleApiHost ?? "";
   byId("backend").placeholder = result.configuredPrimaryHost ?? "";
   byId("effective-backend").textContent = result.effectivePrimaryHost || "PCJones";
+  if (result.sabnzbdAutoExport) {
+    byId("sabnzbd-info").textContent =
+      "Der automatische Export in den gemeinsamen Scripts-Ordner ist konfiguriert. Wähle das Skript einmal für deine Sonarr-Kategorie in SABnzbd.";
+  }
   rules = result.settings.rules;
   showRule(rules.length ? 0 : -1);
   byId("editor").hidden = false;

@@ -57,7 +57,8 @@ jobs:
           container=$(docker run --detach --network host \
             -e Sonarr__0__Enabled=true -e Sonarr__0__Host=http://127.0.0.1:19899 \
             -e Sonarr__0__ApiKey=smoke -e Settings__ApiKey=smoke \
-            -e Settings__SettingsAdminKey=smoke-settings "$image")
+            -e Settings__SettingsAdminKey=smoke-settings \
+            -e Settings__SabnzbdScriptsDirectory=/tmp/sabnzbd-scripts "$image")
           trap 'docker logs "$container"; docker rm -f "$container"; kill "$mock_pid"' EXIT
           proxy_status() {
             curl --silent --output /dev/null --write-out '%{http_code}' --max-time 1 \
@@ -86,6 +87,17 @@ jobs:
           curl -fsS --user admin:smoke-settings -X PUT -H 'Content-Type: application/json' \
             -H 'X-UmlautAdaptarr-Settings: 1' -d "$draft" "$settings/api" |
             jq -e '.effectivePrimaryHost == "https://umlautadaptarr.unlimited8.de/api/v1"'
+          docker exec "$container" test -x /tmp/sabnzbd-scripts/sabnzbd-release-rename.py
+          docker exec "$container" cat /tmp/sabnzbd-scripts/release-renames.json | jq -e 'length > 0'
+          curl -fsS --user admin:smoke-settings -X PUT -H 'Content-Type: application/json' \
+            -H 'X-UmlautAdaptarr-Settings: 1' -d '{"rules":[]}' "$settings/api"
+          for attempt in {1..15}; do
+            if docker exec "$container" cat /tmp/sabnzbd-scripts/release-renames.json | jq -e 'length == 0'; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec "$container" cat /tmp/sabnzbd-scripts/release-renames.json | jq -e 'length == 0'
           tags=(--tag "$image")
           newest_tag=$(git ls-remote --refs --tags --sort=-version:refname origin "$tag_pattern" |
             awk 'NR == 1 {print $2}')

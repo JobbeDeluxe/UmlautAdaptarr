@@ -10,7 +10,6 @@ namespace UmlautAdaptarr.Controllers;
 internal static class SettingsEndpoints
 {
     private const int MaxRequestBytes = 256 * 1024;
-    private static readonly JsonSerializerOptions ExportOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     public static void MapSettings(this WebApplication app, GlobalOptions options)
     {
@@ -45,16 +44,16 @@ internal static class SettingsEndpoints
         {
             settings = store.Current,
             effectivePrimaryHost = store.PrimaryHost,
-            configuredPrimaryHost = options.TitleApiPrimaryHost
+            configuredPrimaryHost = options.TitleApiPrimaryHost,
+            sabnzbdAutoExport = !string.IsNullOrWhiteSpace(options.SabnzbdScriptsDirectory)
         }));
         group.MapPut("/api", Save).WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));
         group.MapPost("/preview", Preview).WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));
-        group.MapGet("/release-renames.json", (SettingsStore store) => Results.File(
-            JsonSerializer.SerializeToUtf8Bytes(store.Current.Rules, ExportOptions),
-            "application/json", "release-renames.json"));
+        group.MapGet("/release-renames.json", (SettingsStore store) =>
+            Results.File(store.ExportRules(), "application/json", SabnzbdScriptExport.RulesName));
         group.MapGet("/sabnzbd-release-rename.py", () => Results.File(
-            Path.Combine(AppContext.BaseDirectory, "sabnzbd-release-rename.py"),
-            "text/x-python", "sabnzbd-release-rename.py"));
+            Path.Combine(AppContext.BaseDirectory, SabnzbdScriptExport.ScriptName),
+            "text/x-python", SabnzbdScriptExport.ScriptName));
     }
 
     private static IResult UiFile(string name, string contentType) =>

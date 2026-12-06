@@ -59,6 +59,7 @@ internal class Program
         builder.Services.AddSingleton<ProxyRequestService>();
         builder.Services.AddSingleton<ArrApplicationFactory>();
         builder.Services.AddHostedService<ArrSyncBackgroundService>();
+        builder.Services.AddHostedService<SabnzbdScriptExport>();
         builder.Services.AddSingleton<IHostedService, HttpProxyService>();
 
         var app = builder.Build();

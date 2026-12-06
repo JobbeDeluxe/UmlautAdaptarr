@@ -17,6 +17,7 @@
 
         public string? SettingsAdminKey { get; set; }
         public string? SettingsDataDirectory { get; set; }
+        public string? SabnzbdScriptsDirectory { get; set; }
 
         /// <summary>
         /// The User-Agent string used in HTTP requests.

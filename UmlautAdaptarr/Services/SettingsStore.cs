@@ -35,6 +35,8 @@ public sealed class SettingsStore
     public SettingsDraft Current => Volatile.Read(ref current);
     public string? PrimaryHost => Current.PrimaryTitleApiHost ?? options.TitleApiPrimaryHost;
 
+    public byte[] ExportRules() => JsonSerializer.SerializeToUtf8Bytes(Current.Rules, JsonOptions);
+
     public void Save(SettingsDraft draft)
     {
         var validated = Validate(draft, out var updatedRules);
