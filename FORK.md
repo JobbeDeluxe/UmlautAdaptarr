@@ -3,7 +3,7 @@
 ## Bestehenden Container ersetzen
 
 Wenn du das Original durch den Fork ersetzt, trage in deinem bestehenden
-Compose-Dienst das Image `ghcr.io/jobbedeluxe/umlautadaptarr-fork:0.7.7-jobbe.1` ein.
+Compose-Dienst das Image `ghcr.io/jobbedeluxe/umlautadaptarr:0.7.7-jobbe.1` ein.
 Dienstname, Containername, Ports und Umgebungsvariablen bleiben wie bisher.
 Für die Zuordnung `192.168.178.19:5006:5006` erreicht Prowlarr den Proxy weiterhin
 unter `192.168.178.19:5006`. Der bestehende Proxy samt Indexer-Tags gilt weiter.
