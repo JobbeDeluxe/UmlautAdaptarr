@@ -34,7 +34,7 @@ Einige Beispiele finden sich [weiter unten](https://github.com/PCJones/UmlautAda
 | Usenet (newznab) Support                                          |✓              |
 | Torrent (torznab) Support                                         |✓              |
 | Support von mehreren *arr-Instanzen des gleichen Typs (z.B. 2x Sonarr)|✓          |             
-| Releases mit mit schlechtem Naming werden korrekt umbenannt (optional) | in Arbeit|
+| Sonarr-Release-Titel per Serienregel umbenennen (optional)           | ✓             |
 | Radarr Support                                                    | in Arbeit     |
 | Settings-Seite für Serienregeln                                   | ✓             |
 | Unterstützung weiterer Sprachen neben Deutsch                     | Geplant       |
