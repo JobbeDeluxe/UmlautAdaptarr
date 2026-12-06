@@ -1,5 +1,7 @@
 # UmlautAdaptarr
 
+<img src="UmlautAdaptarr/SettingsUi/logo.png" width="88" height="88" alt="UmlautAdaptarr-Logo">
+
  A tool to work around Sonarr, Radarr, Lidarr and Readarrs problems with foreign languages.
 
 ## Detailed English description coming soon

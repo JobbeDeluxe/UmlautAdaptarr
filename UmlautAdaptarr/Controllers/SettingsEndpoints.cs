@@ -40,6 +40,8 @@ internal static class SettingsEndpoints
         group.MapGet("", () => UiFile("index.html", "text/html; charset=utf-8"));
         group.MapGet("/ui.css", () => UiFile("ui.css", "text/css; charset=utf-8"));
         group.MapGet("/ui.js", () => UiFile("ui.js", "text/javascript; charset=utf-8"));
+        group.MapGet("/logo.png", () => UiFile("logo.png", "image/png"));
+        group.MapGet("/favicon.ico", () => UiFile("favicon.ico", "image/x-icon"));
         group.MapGet("/api", (SettingsStore store) => Results.Ok(new
         {
             settings = store.Current,

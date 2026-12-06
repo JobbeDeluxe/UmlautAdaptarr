@@ -75,6 +75,8 @@ jobs:
           settings="http://127.0.0.1:5005/settings"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$settings")" = 401
           curl -fsS --user admin:smoke-settings "$settings" | grep 'Einstellungen' >/dev/null
+          test "$(curl -fsS --user admin:smoke-settings -o /dev/null -w '%{content_type}' "$settings/logo.png")" = image/png
+          test "$(curl -fsS --user admin:smoke-settings -o /dev/null -w '%{content_type}' "$settings/favicon.ico")" = image/x-icon
           curl -fsS --user admin:smoke-settings "$settings/sabnzbd-release-rename.py" | grep 'release-renames.json' >/dev/null
           draft=$(jq -n --slurpfile rules UmlautAdaptarr/release-renames.json \
             '{primaryTitleApiHost:"", rules:$rules[0]}')
