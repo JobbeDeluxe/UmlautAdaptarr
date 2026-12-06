@@ -66,7 +66,7 @@ Backend im selben Docker-Netz sieht das zum Beispiel so aus:
 
 ```yaml
 environment:
-  Settings__TitleApiPrimaryHost: "http://umlautadaptarr-backend:8080/api/v1"
+  - Settings__TitleApiPrimaryHost=http://umlautadaptarr-backend:8080/api/v1
 ```
 
 Im UmlautAdaptarr-Log zeigt `Primary title backend provided … TV titles` an,
@@ -87,7 +87,7 @@ ports:
 volumes:
   - "./umlautadaptarr-settings:/app/settings-data"
 environment:
-  Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:-}"
+  - "Settings__SettingsAdminKey=${UMLAUTADAPTARR_SETTINGS_KEY:-}"
 ```
 
 Lege `UMLAUTADAPTARR_SETTINGS_KEY` in der lokalen `.env` des Stacks fest.
@@ -180,7 +180,7 @@ RELEASE_RENAME_RULES_FILE=/pfad/release-renames.json docker compose -f compose.f
 
 Wenn beide Container auf demselben Docker-Host laufen, binde denselben
 Host-Ordner in beide ein. Du kannst einen vorhandenen SABnzbd-Scripts-Ordner
-weiterverwenden. Passe den Beispielpfad an deinen Stack an:
+weiterverwenden. Ergänze die Einträge unter deinen bestehenden Diensten.
 
 ```yaml
 services:
@@ -188,11 +188,17 @@ services:
     volumes:
       - "/BIG/Docker/plex/sabnzbd-scripts:/app/sabnzbd-scripts"
     environment:
-      Settings__SabnzbdScriptsDirectory: "/app/sabnzbd-scripts"
+      - Settings__SabnzbdScriptsDirectory=/app/sabnzbd-scripts
   sabnzbd:
     volumes:
       - "/BIG/Docker/plex/sabnzbd-scripts:/scripts:ro"
 ```
+
+Wenn dein `environment:`-Abschnitt bereits Einträge wie `- TZ=Europe/Berlin`
+enthält, füge die Variable als weitere Zeile mit `- NAME=WERT` hinzu.
+`Settings__SabnzbdScriptsDirectory` ist der Pfad im UmlautAdaptarr-Container,
+also das Ziel seines Mounts. Der Host-Pfad links vom Doppelpunkt muss in beiden
+Diensten gleich sein.
 
 In SABnzbd trägst du `/scripts` unter **Folders → Scripts Folder** ein und
 wählst `sabnzbd-release-rename.py` als Skript für deine Sonarr-Kategorie.

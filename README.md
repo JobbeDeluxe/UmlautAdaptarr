@@ -36,18 +36,56 @@ Einige Beispiele finden sich [weiter unten](https://github.com/PCJones/UmlautAda
 | Support von mehreren *arr-Instanzen des gleichen Typs (z.B. 2x Sonarr)|✓          |             
 | Releases mit mit schlechtem Naming werden korrekt umbenannt (optional) | in Arbeit|
 | Radarr Support                                                    | in Arbeit     |
-| Webinterface                                                      | Geplant       |
+| Settings-Seite für Titelquelle und Serienregeln                    | Im Dev-Image  |
 | Unterstützung weiterer Sprachen neben Deutsch                     | Geplant       |
 | Wünsche?                                                          | Vorschläge?   |
 
 
 ## Installation
+- [Docker-Image und Anleitung für diesen Fork](FORK.md)
 - [Docker](https://hub.docker.com/r/pcjones/umlautadaptarr)
 - Unraid: nach `umlautadaptarr` suchen
 - [Proxmox LXC (unofficial)](https://community-scripts.github.io/ProxmoxVE/scripts?id=umlautadaptarr) - appsettings.json muss nach Installation konfiguriert werden
 - [Seedbox/Binary](https://github.com/PCJones/UmlautAdaptarr/blob/master/run_on_seedbox.sh)
 
 Nicht benötigte Umgebungsvariablen, z.B. falls Readarr oder Lidarr nicht genutzt werden, können entfernt werden.
+
+### Gemeinsamer Scripts-Ordner für SABnzbd
+
+Für den automatischen Export verwendest du das Image
+`ghcr.io/jobbedeluxe/umlautadaptarr:dev`. Ergänze die folgenden Einträge bei den
+beiden **vorhandenen Diensten unter `services:`**. Verwende den tatsächlichen
+Host-Pfad deines Scripts-Ordners an beiden Stellen. Deine bisherigen Ports,
+Variablen und Mounts bleiben in den jeweiligen Listen.
+
+```yaml
+services:
+  umlautadaptarr:
+    image: ghcr.io/jobbedeluxe/umlautadaptarr:dev
+    environment:
+      - Settings__SabnzbdScriptsDirectory=/app/sabnzbd-scripts
+    volumes:
+      - "/BIG/Docker/plex/sabnzbd-scripts:/app/sabnzbd-scripts"
+  sabnzbd:
+    volumes:
+      - "/BIG/Docker/plex/sabnzbd-scripts:/scripts:ro"
+```
+
+In einer `environment:`-Liste wie `- TZ=Europe/Berlin` gilt für jede Variable
+die Schreibweise `- NAME=WERT`. `Settings__SabnzbdScriptsDirectory` enthält den
+Pfad **im UmlautAdaptarr-Container**, also die rechte Seite seines Mounts.
+Der Schalter aktiviert den Export von Skript und Regeldatei.
+
+Stelle in SABnzbd unter **Folders → Scripts Folder** den Pfad `/scripts` ein.
+Wenn du bereits einen Scripts-Ordner eingerichtet hast, verwende dessen
+Host- und Containerpfad weiter. Wähle anschließend
+`sabnzbd-release-rename.py` in der Sonarr-Kategorie aus. Nach Änderungen in
+der Settings-Seite wird `release-renames.json` innerhalb von etwa zehn
+Sekunden im gemeinsamen Ordner aktualisiert.
+
+Prüfe den Stack nach dem Einfügen mit `docker compose config -q`.
+Die [Fork-Anleitung](FORK.md#gemeinsamen-scripts-ordner-automatisch-bef%C3%BCllen)
+beschreibt die Mounts und die Aktivierung im Detail.
 
 ### Konfiguration in Prowlarr (**empfohlen**)
 Das ist die **empfohlene** Methode um den UmlautAdaptarr einzurichten. Sie hat den Vorteil, dass es, sofern man mehrere Indexer nutzt, keinen Geschwindigkeitsverlust bei der Suche geben sollte.
