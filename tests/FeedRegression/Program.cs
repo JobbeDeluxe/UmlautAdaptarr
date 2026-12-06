@@ -179,7 +179,29 @@ var unmappedResponse = await RunSearchWithQuery(uri =>
 }, "unmapped.example", "?t=tvsearch&season=22&ep=10");
 Check(Titles(XDocument.Parse(unmappedResponse.Content!)));
 
-Console.WriteLine("Passed audio-only, mixed, bidirectional Ab ins Beet, and malformed-feed regression checks.");
+using var titleFixture = new TitleBackendFixture();
+var titleOptions = Options.Create(new GlobalOptions
+{
+    TitleApiPrimaryHost = "http://backend.example/api/v1",
+    UmlautAdaptarrApiHost = "https://legacy.example/api/v1"
+});
+var titleApi = new TitleApiService(titleFixture, NullLogger<TitleApiService>.Instance, titleOptions);
+var titles = await titleApi.FetchGermanTitlesAndAliasesByExternalIdBulkAsync(["161441", "2345", "161441"]);
+if (titles["161441"].germanTitle != "Ab ins Beet! Die Garten-Soap" || titles["2345"].germanTitle != "Legacy title" ||
+    titleFixture.LegacyBatch != """{"tvdbIds":["2345"]}""")
+{
+    throw new Exception("Primary lookup or the per-ID bulk fallback failed.");
+}
+Check(titles["161441"].aliases!, "Ab ins Beet");
+titleFixture.PrimaryUnavailable = true;
+var failing = await titleApi.FetchGermanTitleAndAliasesByExternalIdAsync("tv", "161441");
+var coolingDown = await titleApi.FetchGermanTitleAndAliasesByExternalIdAsync("tv", "161441");
+if (failing.germanTitle != "Legacy title" || coolingDown.germanTitle != "Legacy title" || titleFixture.PrimaryRequests != 3)
+{
+    throw new Exception("An unavailable primary backend did not fall back correctly.");
+}
+
+Console.WriteLine("Passed audio-only, mixed, bidirectional Ab ins Beet, malformed-feed, and title provider regression checks.");
 
 async Task<XDocument> Search(string feed, string domain) => XDocument.Parse((await RunSearch(feed, domain)).Content!);
 
@@ -239,4 +261,40 @@ sealed class RecordingLogger<T> : ILogger<T>
     public bool IsEnabled(LogLevel logLevel) => true;
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
         Func<TState, Exception?, string> formatter) => Messages.Add(formatter(state, exception));
+}
+
+sealed class TitleBackendFixture : HttpMessageHandler, IHttpClientFactory
+{
+    private int primaryRequests;
+    public int PrimaryRequests => Volatile.Read(ref primaryRequests);
+    public string? LegacyBatch { get; private set; }
+    public bool PrimaryUnavailable { get; set; }
+
+    public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var uri = request.RequestUri!;
+        if (uri.Host == "backend.example")
+        {
+            Interlocked.Increment(ref primaryRequests);
+            if (PrimaryUnavailable)
+            {
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            }
+            return uri.Query == "?tvdbid=161441"
+                ? Json("""{"status":"success","tvdbId":161441,"germanTitle":"Ab ins Beet! Die Garten-Soap","aliases":[{"name":"Ab ins Beet"}]}""")
+                : new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+
+        if (request.Method == HttpMethod.Post)
+        {
+            LegacyBatch = await request.Content!.ReadAsStringAsync(cancellationToken);
+            return Json("""{"status":"success","data":[{"tvdbId":2345,"germanTitle":"Legacy title","aliases":[]}]}""");
+        }
+        return Json("""{"status":"success","germanTitle":"Legacy title","aliases":[]}""");
+    }
+
+    private static HttpResponseMessage Json(string body) =>
+        new(HttpStatusCode.OK) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
 }

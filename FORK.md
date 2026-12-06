@@ -56,6 +56,23 @@ Compose-Datei, wenn sie bei einer Neuerstellung des Containers bestehen bleiben 
 3. Teste den Indexer und eine gemischte Suche. Für einen Rückwechsel tausche bei
    diesem Indexer die beiden Tags wieder.
 
+## Eigenes Titel-Backend verwenden
+
+Wenn das Titel-Backend im selben Docker-Netz läuft, ergänze im bestehenden
+UmlautAdaptarr-Dienst:
+
+```yaml
+environment:
+  Settings__TitleApiPrimaryHost: "http://umlautadaptarr-backend:8080/api/v1"
+```
+
+Diese URL wird bei der Synchronisierung aus Sonarr für bekannte TVDB-IDs zuerst
+abgefragt. Fehlende Titel und Ausfälle gehen weiterhin an die in
+`Settings__UmlautAdaptarrApiHost` konfigurierte Titel-API. Wenn nur ein Titel
+vorliegt, ermittelt der bestehende Suchweg die TVDB-ID. Der TheTVDB-Key bleibt
+im Backend. Im UmlautAdaptarr-Log zeigt `Primary title backend provided … TV titles`
+an, wie viele Titel der eigene Dienst bei der Synchronisierung geliefert hat.
+
 ## Serien und Episoden zuordnen
 
 Der Fork und das SABnzbd-Skript verwenden dieselbe JSON-Datei

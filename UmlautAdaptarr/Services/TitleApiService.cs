@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Collections.Concurrent;
+using System.Net;
 using System.Text;
 using UmlautAdaptarr.Options;
 using UmlautAdaptarr.Utilities;
@@ -9,9 +11,11 @@ namespace UmlautAdaptarr.Services
 {
     public class TitleApiService(IHttpClientFactory clientFactory, ILogger<TitleApiService> logger, IOptions<GlobalOptions> options)
     {
+        public const string PrimaryClientName = "PrimaryTitleApi";
         public GlobalOptions Options { get; } = options.Value;
 
         private DateTime lastRequestTime = DateTime.MinValue;
+        private long primaryRetryAfterTicks;
 
         private async Task EnsureMinimumDelayAsync()
         {
@@ -23,8 +27,16 @@ namespace UmlautAdaptarr.Services
             lastRequestTime = DateTime.Now;
         }
 
-        // TODO add caching
         public async Task<(string? germanTitle, string[]? aliases)> FetchGermanTitleAndAliasesByExternalIdAsync(string mediaType, string externalId)
+        {
+            if (mediaType == "tv" && await FetchPrimaryTitleAsync(externalId) is { } primary)
+            {
+                return primary;
+            }
+            return await FetchLegacyTitleAsync(mediaType, externalId);
+        }
+
+        private async Task<(string? germanTitle, string[]? aliases)> FetchLegacyTitleAsync(string mediaType, string externalId)
         {
             try
             {
@@ -70,6 +82,93 @@ namespace UmlautAdaptarr.Services
         }
 
         public async Task<Dictionary<string, (string? germanTitle, string[]? aliases)>> FetchGermanTitlesAndAliasesByExternalIdBulkAsync(IEnumerable<string> tvdbIds)
+        {
+            var ids = tvdbIds.Distinct(StringComparer.Ordinal).ToArray();
+            var primaryResults = new ConcurrentDictionary<string, (string? germanTitle, string[]? aliases)>();
+            if (!string.IsNullOrWhiteSpace(Options.TitleApiPrimaryHost))
+            {
+                await Parallel.ForEachAsync(ids, new ParallelOptions { MaxDegreeOfParallelism = 4 }, async (id, cancellationToken) =>
+                {
+                    if (await FetchPrimaryTitleAsync(id, cancellationToken) is { } primary)
+                    {
+                        primaryResults.TryAdd(id, primary);
+                    }
+                });
+            }
+
+            var missing = ids.Where(id => !primaryResults.ContainsKey(id)).ToArray();
+            var results = missing.Length == 0 ? [] : await FetchLegacyBulkAsync(missing);
+            foreach (var (id, title) in primaryResults)
+            {
+                results[id] = title;
+            }
+            if (!primaryResults.IsEmpty)
+            {
+                logger.LogInformation("Primary title backend provided {Count} TV titles.", primaryResults.Count);
+            }
+            return results;
+        }
+
+        private async Task<(string? germanTitle, string[]? aliases)?> FetchPrimaryTitleAsync(string externalId,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(Options.TitleApiPrimaryHost) ||
+                Volatile.Read(ref primaryRetryAfterTicks) > DateTime.UtcNow.Ticks ||
+                !int.TryParse(externalId, out var tvdbId) || tvdbId < 1)
+            {
+                return null;
+            }
+
+            try
+            {
+                var endpoint = $"{Options.TitleApiPrimaryHost.TrimEnd('/')}/tvshow_german.php?tvdbid={tvdbId}";
+                if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+                {
+                    DelayPrimaryRetry("invalid URL");
+                    return null;
+                }
+
+                using var http = clientFactory.CreateClient(PrimaryClientName);
+                using var response = await http.GetAsync(uri, cancellationToken);
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return null;
+                }
+                if (!response.IsSuccessStatusCode)
+                {
+                    DelayPrimaryRetry($"HTTP {(int)response.StatusCode}");
+                    return null;
+                }
+
+                var title = await response.Content.ReadFromJsonAsync<PrimaryTitleResponse>(cancellationToken);
+                if (title?.Status != "success" || title.TvdbId != tvdbId || string.IsNullOrWhiteSpace(title.GermanTitle))
+                {
+                    return null;
+                }
+
+                logger.LogDebug("Primary title backend provided TVDB ID {TvdbId}.", tvdbId);
+                var aliases = title.Aliases?.Select(alias => alias?.Name).OfType<string>()
+                    .Where(name => !string.IsNullOrWhiteSpace(name)).ToArray();
+                return (title.GermanTitle, aliases);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or NotSupportedException ||
+                (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                DelayPrimaryRetry(ex.GetType().Name);
+                return null;
+            }
+        }
+
+        private void DelayPrimaryRetry(string reason)
+        {
+            var now = DateTime.UtcNow;
+            if (Interlocked.Exchange(ref primaryRetryAfterTicks, now.AddMinutes(1).Ticks) <= now.Ticks)
+            {
+                logger.LogWarning("Primary title backend unavailable ({Reason}); using the fallback title API.", reason);
+            }
+        }
+
+        private async Task<Dictionary<string, (string? germanTitle, string[]? aliases)>> FetchLegacyBulkAsync(IEnumerable<string> tvdbIds)
         {
             try
             {
@@ -152,8 +251,16 @@ namespace UmlautAdaptarr.Services
 
                 if (titleApiResponseData.status == "success" && !string.IsNullOrEmpty((string)titleApiResponseData.germanTitle))
                 {
-                    string[] aliases = titleApiResponseData.aliases.ToObject<string[]>();
-                    return (titleApiResponseData.germanTitle, titleApiResponseData.tvdbId, aliases);
+                    var tvdbId = (string?)titleApiResponseData.tvdbId;
+                    if (tvdbId != null && await FetchPrimaryTitleAsync(tvdbId) is { } primary)
+                    {
+                        return (primary.germanTitle, tvdbId, primary.aliases);
+                    }
+
+                    string[]? aliases = (titleApiResponseData.aliases as JArray)?.Select(alias =>
+                            alias is JObject aliasObject ? (string?)aliasObject["name"] : (string?)alias)
+                        .OfType<string>().ToArray();
+                    return (titleApiResponseData.germanTitle, tvdbId, aliases);
                 }
             }
             catch (Exception ex)
@@ -163,5 +270,8 @@ namespace UmlautAdaptarr.Services
 
             return (null, null, null);
         }
+
+        private sealed record PrimaryTitleResponse(string? Status, int TvdbId, string? GermanTitle, TitleAlias?[]? Aliases);
+        private sealed record TitleAlias(string? Name);
     }
 }

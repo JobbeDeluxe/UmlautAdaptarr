@@ -11,6 +11,11 @@
         public string UmlautAdaptarrApiHost { get; set; }
 
         /// <summary>
+        /// Optional base URL for the primary title backend. The legacy title API handles missing results.
+        /// </summary>
+        public string? TitleApiPrimaryHost { get; set; }
+
+        /// <summary>
         /// The User-Agent string used in HTTP requests.
         /// </summary>
         public string UserAgent { get; set; }

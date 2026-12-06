@@ -34,6 +34,8 @@ internal class Program
 
             return handler;
         });
+        builder.Services.AddHttpClient(TitleApiService.PrimaryClientName, client =>
+            client.Timeout = TimeSpan.FromSeconds(5));
 
         builder.Services.AddMemoryCache(options =>
         {
