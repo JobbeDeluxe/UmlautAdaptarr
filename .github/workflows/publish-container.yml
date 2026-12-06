@@ -71,6 +71,7 @@ jobs:
             sleep 1
           done
           test "$(proxy_status)" = 407
+          python3 tests/check_http_proxy.py
           settings="http://127.0.0.1:5005/settings"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$settings")" = 401
           curl -fsS --user admin:smoke-settings "$settings" | grep 'Einstellungen' >/dev/null

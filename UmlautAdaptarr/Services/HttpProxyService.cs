@@ -39,13 +39,52 @@ namespace UmlautAdaptarr.Services
         {
             using var clientStream = new NetworkStream(clientSocket, ownsSocket: true);
             var buffer = new byte[8192];
-            var bytesRead = await clientStream.ReadAsync(buffer);
-            var requestString = Encoding.ASCII.GetString(buffer, 0, bytesRead);
+            var received = 0;
+            var headerEnd = 0;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            try
+            {
+                while (received < buffer.Length)
+                {
+                    var searchStart = Math.Max(0, received - 3);
+                    var count = await clientStream.ReadAsync(buffer.AsMemory(received), timeout.Token);
+                    if (count == 0)
+                    {
+                        return;
+                    }
+
+                    received += count;
+                    var terminator = buffer.AsSpan(searchStart, received - searchStart).IndexOf("\r\n\r\n"u8);
+                    if (terminator >= 0)
+                    {
+                        headerEnd = searchStart + terminator + 4;
+                        break;
+                    }
+                }
+
+                if (headerEnd == 0)
+                {
+                    await clientStream.WriteAsync("HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Length: 0\r\n\r\n"u8.ToArray());
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or OperationCanceledException)
+            {
+                return;
+            }
+
+            var header = Encoding.ASCII.GetString(buffer, 0, headerEnd);
+            var lineEnd = header.IndexOf("\r\n", StringComparison.Ordinal);
+            var requestLine = header[..lineEnd].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (requestLine.Length != 3 || !requestLine[2].StartsWith("HTTP/", StringComparison.Ordinal))
+            {
+                await WriteBadRequest(clientStream);
+                return;
+            }
+            var headers = ParseHeaders(header);
 
             if (!string.IsNullOrEmpty(_options.ApiKey))
             {
-                var headers = ParseHeaders(buffer, bytesRead);
-
                 if (!headers.TryGetValue("Proxy-Authorization", out var proxyAuthorizationHeader) ||
                     !ValidateApiKey(proxyAuthorizationHeader))
                 {
@@ -60,15 +99,23 @@ namespace UmlautAdaptarr.Services
                 }
             }
 
-            if (requestString.StartsWith("CONNECT"))
+            var target = requestLine[1];
+            if (requestLine[0] == "CONNECT")
             {
-                // Handle HTTPS CONNECT request
-                await HandleHttpsConnect(requestString, clientStream, clientSocket);
+                if (!TryParseConnectTarget(target, out var host, out var port))
+                {
+                    await WriteBadRequest(clientStream);
+                    return;
+                }
+                await HandleHttpsConnect(host, port, clientStream, clientSocket, buffer.AsMemory(headerEnd, received - headerEnd));
+            }
+            else if (Uri.TryCreate(target, UriKind.Absolute, out var uri) && uri.Scheme is ("http" or "https") && uri.Host.Length > 0)
+            {
+                await HandleHttp(uri, headers.GetValueOrDefault("User-Agent"), clientStream, clientSocket);
             }
             else
             {
-                // Handle HTTP request
-                await HandleHttp(requestString, clientStream, clientSocket, buffer, bytesRead);
+                await WriteBadRequest(clientStream);
             }
         }
         
@@ -78,19 +125,31 @@ namespace UmlautAdaptarr.Services
             if (proxyAuthorizationHeader.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase))
             {
                 var encodedKey = proxyAuthorizationHeader["Basic ".Length..].Trim();
-                var decodedKey = Encoding.ASCII.GetString(Convert.FromBase64String(encodedKey));
-                var password = decodedKey.Split(':')[^1];
-                return password == _options.ApiKey;
+                var decodedBytes = new byte[encodedKey.Length];
+                if (Convert.TryFromBase64String(encodedKey, decodedBytes, out var length))
+                {
+                    var credentials = Encoding.ASCII.GetString(decodedBytes, 0, length);
+                    var separator = credentials.IndexOf(':');
+                    return separator >= 0 && credentials[(separator + 1)..] == _options.ApiKey;
+                }
             }
             return false;
         }
 
-        private async Task HandleHttpsConnect(string requestString, NetworkStream clientStream, Socket clientSocket)
+        private static ValueTask WriteBadRequest(NetworkStream stream) =>
+            stream.WriteAsync("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"u8.ToArray());
+
+        private async Task HandleHttpsConnect(string host, int port, NetworkStream clientStream, Socket clientSocket,
+            ReadOnlyMemory<byte> bufferedTraffic)
         {
-            var (host, port) = ParseTargetInfo(requestString);
+            bool knownHost;
+            lock (_hostsLock)
+            {
+                knownHost = _knownHosts.Contains(host);
+            }
 
             // Prowlarr will send grab requests via https which cannot be changed
-            if (!_knownHosts.Contains(host))
+            if (!knownHost)
             {
                 _logger.LogWarning($"IMPORTANT! {Environment.NewLine} Indexer {host} needs to be set to http:// instead of https:// {Environment.NewLine}" +
                     $"UmlautAdaptarr will not work for {host}!");
@@ -101,6 +160,10 @@ namespace UmlautAdaptarr.Services
                 await targetSocket.ConnectAsync(host, port);
                 await clientStream.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 200 Connection Established\r\n\r\n"));
                 using var targetStream = new NetworkStream(targetSocket, ownsSocket: true);
+                if (!bufferedTraffic.IsEmpty)
+                {
+                    await targetStream.WriteAsync(bufferedTraffic);
+                }
                 await RelayTraffic(clientStream, targetStream);
             }
             catch (Exception ex)
@@ -110,14 +173,10 @@ namespace UmlautAdaptarr.Services
             }
         }
 
-        private async Task HandleHttp(string requestString, NetworkStream clientStream, Socket clientSocket, byte[] buffer, int bytesRead)
+        private async Task HandleHttp(Uri uri, string? userAgent, NetworkStream clientStream, Socket clientSocket)
         {
             try
             {
-                var headers = ParseHeaders(buffer, bytesRead);
-                string userAgent = headers.FirstOrDefault(h => h.Key == "User-Agent").Value;
-                var uri = new Uri(requestString.Split(' ')[1]);
-
                 // Add to known hosts if not already present
                 lock (_hostsLock)
                 {
@@ -135,7 +194,10 @@ namespace UmlautAdaptarr.Services
                 var modifiedUri = $"http://localhost:{port}/{apiKey}/{uri.Host}{uri.PathAndQuery}";
                 using var client = _clientFactory.CreateClient();
                 var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, modifiedUri);
-                httpRequestMessage.Headers.Add("User-Agent", userAgent);
+                if (!string.IsNullOrEmpty(userAgent))
+                {
+                    httpRequestMessage.Headers.Add("User-Agent", userAgent);
+                }
                 var result = await client.SendAsync(httpRequestMessage);
 
                 if (result.IsSuccessStatusCode)
@@ -160,11 +222,10 @@ namespace UmlautAdaptarr.Services
             }
         }
 
-        private Dictionary<string, string> ParseHeaders(byte[] buffer, int length)
+        private static Dictionary<string, string> ParseHeaders(string header)
         {
-            var headers = new Dictionary<string, string>();
-            var headerString = Encoding.ASCII.GetString(buffer, 0, length);
-            var lines = headerString.Split(newLineSeparator, StringSplitOptions.RemoveEmptyEntries);
+            var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var lines = header.Split(newLineSeparator, StringSplitOptions.RemoveEmptyEntries);
             foreach (var line in lines.Skip(1)) // Skip the request line
             {
                 var colonIndex = line.IndexOf(':');
@@ -178,10 +239,13 @@ namespace UmlautAdaptarr.Services
             return headers;
         }
 
-        private static (string host, int port) ParseTargetInfo(string requestLine)
+        private static bool TryParseConnectTarget(string target, out string host, out int port)
         {
-            var parts = requestLine.Split(' ')[1].Split(':');
-            return (parts[0], int.Parse(parts[1]));
+            var separator = target.LastIndexOf(':');
+            port = 0;
+            host = separator > 0 ? target[..separator] : "";
+            return Uri.CheckHostName(host) != UriHostNameType.Unknown &&
+                int.TryParse(target.AsSpan(separator + 1), out port) && port is > 0 and <= 65535;
         }
 
         private async Task RelayTraffic(NetworkStream clientStream, NetworkStream targetStream)

@@ -78,6 +78,8 @@ environment:
 ```
 
 Lege `UMLAUTADAPTARR_SETTINGS_KEY` in der lokalen `.env` des Stacks fest.
+Wenn du den Key direkt in der `environment:`-Liste setzt, umschließe bei
+Bedarf die gesamte Zeile mit Anführungszeichen (`- "NAME=WERT"`).
 Wenn du bereits `Settings__ApiKey` verwendest, kannst du diesen für den
 Login verwenden, solange kein separater Settings-Key gesetzt ist. Melde dich
 mit dem Benutzernamen `admin` an. Das Volume speichert Änderungen auch über
