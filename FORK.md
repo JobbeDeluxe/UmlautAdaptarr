@@ -14,10 +14,6 @@ Mit Compose kannst du das aktuelle Image ziehen und gezielt nur diesen Dienst ne
 docker compose up -d --no-deps --pull always umlautadaptarr
 ```
 
-Für einen Live-Test kannst du auf `ghcr.io/jobbedeluxe/umlautadaptarr:dev`
-wechseln und denselben Befehl ausführen. Entwicklungs-Releases aktualisieren
-`dev`. Für den Rückwechsel trage wieder `latest` ein.
-
 ## Original und Fork parallel betreiben
 
 Der folgende Aufbau ist für zwei gleichzeitig laufende Instanzen gedacht.
@@ -56,26 +52,10 @@ Compose-Datei, wenn sie bei einer Neuerstellung des Containers bestehen bleiben 
 3. Teste den Indexer und eine gemischte Suche. Für einen Rückwechsel tausche bei
    diesem Indexer die beiden Tags wieder.
 
-## Eigenes Titel-Backend verwenden
-
-Standard für TVDB-ID-Abfragen ist `https://umlautadaptarr.unlimited8.de/api/v1`.
-Bei fehlenden Titeln und Ausfällen greift der Fork auf die bisherige PCJones-API
-zurück. Wer ein anderes Backend betreibt, kann die Basis-URL in den
-Einstellungen ändern. Alternativ kann sie per Compose gesetzt werden. Für ein
-Backend im selben Docker-Netz sieht das zum Beispiel so aus:
-
-```yaml
-environment:
-  - Settings__TitleApiPrimaryHost=http://umlautadaptarr-backend:8080/api/v1
-```
-
-Im UmlautAdaptarr-Log zeigt `Primary title backend provided … TV titles` an,
-wie viele Titel der erste Anbieter bei der Synchronisierung geliefert hat.
-Der TheTVDB-Key bleibt im Backend. Eine gespeicherte URL aus der Settings-Seite
-hat Vorrang vor Compose. Ein leeres URL-Feld verwendet wieder die Compose-Einstellung
-oder den Standard.
-
 ## Settings-Seite öffnen
+
+Die [README](README.md#ports-und-settings-seite) nennt den Image-Stand für die
+Settings-Seite.
 
 Ergänze beim bestehenden UmlautAdaptarr-Dienst unter `ports:` den HTTP-Port für
 die Einstellungen. Unter `volumes:` kommt die Ablage für die gespeicherten

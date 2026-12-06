@@ -36,7 +36,7 @@ Einige Beispiele finden sich [weiter unten](https://github.com/PCJones/UmlautAda
 | Support von mehreren *arr-Instanzen des gleichen Typs (z.B. 2x Sonarr)|✓          |             
 | Releases mit mit schlechtem Naming werden korrekt umbenannt (optional) | in Arbeit|
 | Radarr Support                                                    | in Arbeit     |
-| Settings-Seite für Titelquelle und Serienregeln                    | Im Dev-Image  |
+| Settings-Seite für Serienregeln                                   | ✓             |
 | Unterstützung weiterer Sprachen neben Deutsch                     | Geplant       |
 | Wünsche?                                                          | Vorschläge?   |
 
@@ -52,6 +52,9 @@ Nicht benötigte Umgebungsvariablen, z.B. falls Readarr oder Lidarr nicht genutz
 
 ### Ports und Settings-Seite
 
+> Die Settings-Seite und der automatische SABnzbd-Export sind bis zur
+> Freigabe unter `ghcr.io/jobbedeluxe/umlautadaptarr:dev` verfügbar.
+
 | Port | Verwendung |
 | --- | --- |
 | `5006` | HTTP-Proxy für Prowlarr. Beim Austausch des Original-Containers kannst du den bisherigen Host-Port `5006` übernehmen. |
@@ -59,13 +62,10 @@ Nicht benötigte Umgebungsvariablen, z.B. falls Readarr oder Lidarr nicht genutz
 | `5506` | Beispiel für den zusätzlichen **Host-Port** beim Parallelbetrieb. Der zweite Container lauscht intern ebenfalls auf `5006`. |
 
 Eine Compose-Portzuordnung hat die Form `HOST-IP:HOST-PORT:CONTAINER-PORT`.
-Das separate Titel-Backend lauscht intern auf `8080`. Beim Backend-Beispiel
-`127.0.0.1:5080:8080` ist `5080` der Port auf dem Host.
 
-Für die Settings-Seite verwende das Dev-Image
-`ghcr.io/jobbedeluxe/umlautadaptarr:dev` und ergänze die folgenden Einträge
-bei deinem bestehenden UmlautAdaptarr-Dienst. Das Beispiel zeigt beide
-Portzuordnungen für einen direkten Austausch:
+Ergänze für die Settings-Seite die folgenden Einträge bei deinem bestehenden
+UmlautAdaptarr-Dienst. Das Beispiel zeigt beide Portzuordnungen für einen
+direkten Austausch.
 
 ```yaml
 ports:
@@ -91,22 +91,20 @@ und öffnest dieselbe Adresse im Browser:
 ssh -N -L 5005:127.0.0.1:5005 root@192.168.178.19
 ```
 
-Auf der Seite kannst du die Titel-API ändern, Serienregeln bearbeiten, die
-Indexer-Suche und die Release-Umbenennung in der Vorschau prüfen und die
-SABnzbd-Dateien herunterladen. [Ausführliche Anleitung](FORK.md#settings-seite-öffnen)
+Auf der Seite kannst du Serienregeln bearbeiten, die Indexer-Suche und die
+Release-Umbenennung in der Vorschau prüfen und die SABnzbd-Dateien
+herunterladen. [Ausführliche Anleitung](FORK.md#settings-seite-öffnen)
 
 ### Gemeinsamer Scripts-Ordner für SABnzbd
 
-Für den automatischen Export verwendest du das Image
-`ghcr.io/jobbedeluxe/umlautadaptarr:dev`. Ergänze die folgenden Einträge bei den
-beiden **vorhandenen Diensten unter `services:`**. Verwende den tatsächlichen
-Host-Pfad deines Scripts-Ordners an beiden Stellen. Deine bisherigen Ports,
-Variablen und Mounts bleiben in den jeweiligen Listen.
+Ergänze für den automatischen Export die folgenden Einträge bei den beiden
+**vorhandenen Diensten unter `services:`**. Verwende den tatsächlichen Host-Pfad
+deines Scripts-Ordners an beiden Stellen. Deine bisherigen Ports, Variablen
+und Mounts bleiben in den jeweiligen Listen.
 
 ```yaml
 services:
   umlautadaptarr:
-    image: ghcr.io/jobbedeluxe/umlautadaptarr:dev
     environment:
       - Settings__SabnzbdScriptsDirectory=/app/sabnzbd-scripts
     volumes:
