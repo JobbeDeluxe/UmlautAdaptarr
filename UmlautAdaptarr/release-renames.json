@@ -1,102 +1,11 @@
 [
   {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2005E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S01E{episode}",
-    "maxEpisode": 6
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2006E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S02E{episode}",
-    "maxEpisode": 6
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2007E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S03E{episode}",
-    "maxEpisode": 10
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2008E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S04E{episode}",
-    "maxEpisode": 10
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2009E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S05E{episode}",
-    "maxEpisode": 18
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2010E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S06E{episode}",
-    "maxEpisode": 25
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2011E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S07E{episode}",
-    "maxEpisode": 12
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2012E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S08E{episode}",
-    "maxEpisode": 13
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2014E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S10E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2016E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S12E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2017E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S13E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2018E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S14E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2019E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S15E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2020E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S16E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2021E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S17E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2022E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S18E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2023E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S19E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2024E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S20E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2025E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S21E{episode}",
-    "maxEpisode": 16
-  },
-  {
-    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S2026E{episode}",
-    "to": "Ab.ins.Beet.Die.Garten-Soap.S22E{episode}",
-    "maxEpisode": 16
+    "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S{season}E{episode}",
+    "to": "Ab.ins.Beet.Die.Garten-Soap.S{season}E{episode}",
+    "seasonAnchors": [
+      { "from": 2005, "to": 1 },
+      { "from": 2025, "to": 21 },
+      { "from": 2026, "to": 22 }
+    ]
   }
 ]

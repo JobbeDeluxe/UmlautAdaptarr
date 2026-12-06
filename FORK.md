@@ -37,12 +37,12 @@ Compose-Datei, wenn sie bei einer Neuerstellung des Containers bestehen bleiben 
 
 Der Fork und das SABnzbd-Skript verwenden dieselbe JSON-Datei
 [`UmlautAdaptarr/release-renames.json`](UmlautAdaptarr/release-renames.json).
-Bei „Ab ins Beet“ werden alle 16 Folgen im Schema
-`Ab.ins.Beet.Die.Garten-Soap.2014.S2026E…` auf Staffel 22 umgestellt.
-Die Folgennummer sowie Auflösung, Sprache und Releasegruppe bleiben erhalten.
-Die Datei enthält auch explizite Zuordnungen für weitere Jahrgänge aus der
-[TVDB-Staffelliste](https://thetvdb.com/series/off-to-bed-the-garden-soap).
-Jahrgänge mit mehrdeutiger Zuordnung und unbekannte Namensformen werden übersprungen.
+Bei „Ab ins Beet“ läuft die Zuordnung ab `S2005 → S01` durchgehend um eine
+Staffel pro Releasejahr. `S2025 → S21` und `S2026 → S22` bestätigen den Abstand
+in der [TVDB-Staffelliste](https://thetvdb.com/series/off-to-bed-the-garden-soap).
+Künftige Releases im selben Schema erhalten automatisch die nächste Staffelnummer.
+So wird `Ab.ins.Beet.Die.Garten-Soap.2014.S2027E01` zu
+`Ab.ins.Beet.Die.Garten-Soap.S23E01`. Auflösung, Sprache und Releasegruppe bleiben erhalten.
 Die Korrektur des Suchergebnisses greift, sobald der Indexer einen passenden Treffer
 im Feed liefert. In der Video-Datei wendet SABnzbd dieselbe Regel auf den Namen an.
 
@@ -52,9 +52,12 @@ Ergänze das Array beispielsweise um diese beiden Regeln:
 ```json
 [
   {
-    "from": "Andere.Serie.S2024E{episode}",
-    "to": "Andere.Serie.S04E{episode}",
-    "maxEpisode": 12
+    "from": "Andere.Serie.S{season}E{episode}",
+    "to": "Andere.Serie.S{season}E{episode}",
+    "seasonAnchors": [
+      { "from": 100, "to": 3 },
+      { "from": 101, "to": 4 }
+    ]
   },
   {
     "from": "Andere.Serie.S03E08",
@@ -64,9 +67,17 @@ Ergänze das Array beispielsweise um diese beiden Regeln:
 ```
 
 `from` wird am Anfang des Namens gesucht. Das passende Stück wird durch `to`
-ersetzt. `{episode}` übernimmt die Folgennummer, und `maxEpisode` ist optional.
-Die erste passende Regel gewinnt. Setze konkrete Ausnahmen daher vor die
-Staffelregel. Ein leeres Array `[]` deaktiviert die konfigurierten Regeln.
+ersetzt. `{episode}` übernimmt die Folgennummer. Für `{season}` gib mindestens
+zwei unterschiedliche Ausgangsstaffeln in `seasonAnchors` an. Alle Paare müssen
+denselben Abstand haben. Im Beispiel wird `S102E07` dadurch zu `S05E07`.
+Die Fortsetzung beginnt ab der kleinsten Ausgangsstaffel. Falls beide
+Nummernkreise überlappen, verwende im Ausgangsmuster nach Möglichkeit einen
+eindeutigen Zusatz aus den Originalnamen. So lassen sich bereits korrigierte
+Dateien beim erneuten Aufruf erkennen.
+
+`maxEpisode` kann die Folgennummer bei Bedarf begrenzen. Die erste passende
+Regel gewinnt. Setze konkrete Ausnahmen daher vor die Staffelregel.
+Ein leeres Array `[]` deaktiviert die konfigurierten Regeln.
 
 Für Compose wählst du die Kopie über `RELEASE_RENAME_RULES_FILE` aus. Spielst du
 zuerst das Update für einen bestehenden Fork ein, hole den neuen Stand mit

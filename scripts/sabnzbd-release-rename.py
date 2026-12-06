@@ -8,6 +8,11 @@ import sys
 
 
 EPISODE_TOKEN = "{episode}"
+SEASON_TOKEN = "{season}"
+TOKEN_PATTERNS = {
+    EPISODE_TOKEN: r"(?P<episode>[0-9]{1,3})",
+    SEASON_TOKEN: r"(?P<season>[0-9]{1,4})",
+}
 SUFFIX_BOUNDARY = r"(?=\Z|[. _]+(?![. _]|EP?[0-9]|[0-9]+(?:\Z|[. _-])))"
 VIDEO_EXTENSIONS = {".mkv", ".mp4", ".m4v", ".avi", ".ts", ".m2ts", ".mov", ".wmv", ".mpg", ".mpeg", ".webm"}
 
@@ -30,6 +35,29 @@ def valid_stem(value):
     )
 
 
+def season_mapping(rule):
+    source_tokens = rule["from"].count(SEASON_TOKEN)
+    target_tokens = rule["to"].count(SEASON_TOKEN)
+    anchors = rule.get("seasonAnchors")
+    if anchors is None and source_tokens == target_tokens == 0:
+        return None
+    if (
+        source_tokens != 1 or target_tokens != 1 or not isinstance(anchors, list) or len(anchors) < 2
+        or any(
+            not isinstance(anchor, dict)
+            or any(type(anchor.get(key)) is not int or not 1 <= anchor[key] <= 9999 for key in ("from", "to"))
+            for anchor in anchors
+        )
+    ):
+        raise ValueError("Eine fortlaufende Staffelregel braucht {season} in beiden Vorlagen und mindestens zwei gültige Staffelpaare.")
+
+    sources = {anchor["from"] for anchor in anchors}
+    offsets = {anchor["to"] - anchor["from"] for anchor in anchors}
+    if len(sources) != len(anchors) or len(offsets) != 1:
+        raise ValueError("Staffelpaare brauchen verschiedene Ausgangsstaffeln und denselben Abstand zu den Zielstaffeln.")
+    return min(sources), offsets.pop()
+
+
 def load_rules(path):
     definitions = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(definitions, list):
@@ -46,20 +74,30 @@ def load_rules(path):
         replacement = rule["to"]
         if len(parts) > 2 or replacement.count(EPISODE_TOKEN) >= len(parts):
             raise ValueError("{episode} darf je Feld einmal vorkommen und muss zuerst in from stehen.")
-        pattern = r"(?P<episode>[0-9]{1,3})".join(map(re.escape, parts))
-        rules.append((re.compile(r"\A" + pattern + SUFFIX_BOUNDARY, re.IGNORECASE), replacement, limit))
+        season = season_mapping(rule)
+        parts = re.split(r"(\{episode\}|\{season\})", rule["from"])
+        pattern = "".join(TOKEN_PATTERNS[part] if part in TOKEN_PATTERNS else re.escape(part) for part in parts)
+        rules.append((re.compile(r"\A" + pattern + SUFFIX_BOUNDARY, re.IGNORECASE), replacement, limit, season))
     return rules
 
 
 def correct_title(title, rules):
-    for pattern, replacement, limit in rules:
+    for pattern, replacement, limit, season in rules:
         match = pattern.match(title)
         if match is None:
             continue
         episode = match.groupdict().get("episode")
         if episode is not None and not 1 <= int(episode) <= limit:
             continue
-        return replacement.replace(EPISODE_TOKEN, (episode or "").zfill(2)) + title[match.end():]
+        corrected = replacement.replace(EPISODE_TOKEN, (episode or "").zfill(2))
+        if season is not None:
+            first_source, offset = season
+            source = int(match.group("season"))
+            target = source + offset
+            if source < first_source or not 1 <= target <= 9999:
+                continue
+            corrected = corrected.replace(SEASON_TOKEN, f"{target:02}")
+        return corrected + title[match.end():]
     return None
 
 
