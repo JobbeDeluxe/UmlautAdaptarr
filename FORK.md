@@ -83,8 +83,10 @@ Adresse im Browser öffnen.
 ssh -N -L 5005:127.0.0.1:5005 root@192.168.178.19
 ```
 
-Der Editor unterstützt JSON-Import, Vorschau für die Indexer-Suche und den
-Release-Namen sowie Downloads der gespeicherten Regeldatei und des SABnzbd-Skripts.
+Die Vorschau lädt ein Beispiel aus der ausgewählten Regel. Die Indexer-Suche
+und die Umbenennung für Sonarr lassen sich getrennt prüfen. Unter **SABnzbd**
+steht die Einrichtung des gemeinsamen Scripts-Ordners. Die Download-Links
+stehen unter **Manuelle Einrichtung und Downloads**.
 Gespeicherte Regeln wirken bei der nächsten Suche. Falls du eine Regeldatei
 unter `/app/release-renames.json` eingebunden hast, übernimmt der Editor sie
 als Ausgangspunkt. Browser-Änderungen werden in `settings-data/settings.json`

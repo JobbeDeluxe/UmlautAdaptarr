@@ -57,27 +57,47 @@
 
       <section id="vorschau">
         <h2>Vorschau</h2>
-        <div class="fields">
-          <label>Serientitel für die Suche <input id="preview-title" placeholder="Ab ins Beet Die Garten Soap"></label>
-          <label>TVDB-ID für die Suche <input id="preview-id" inputmode="numeric" placeholder="Optional"></label>
-          <label>Sonarr-Staffel <input id="preview-season" type="number" min="1" max="9999" placeholder="22"></label>
-          <label>Sonarr-Folge <input id="preview-episode" type="number" min="1" max="999" placeholder="10"></label>
-          <label class="wide">Release-Name <input id="preview-release" spellcheck="false" placeholder="Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German.1080p"></label>
-        </div>
-        <button type="button" id="run-preview">Vorschau berechnen</button>
-        <dl aria-live="polite">
-          <dt>Indexer-Suche</dt><dd id="search-result">–</dd>
-          <dt>Titel für Sonarr</dt><dd id="release-result">–</dd>
-        </dl>
+        <p>Teste die Regeln aus deinem aktuellen Entwurf. Die Vorschau speichert keine Änderungen und fragt keinen Indexer ab.</p>
+        <button type="button" id="load-example">Beispiel aus ausgewählter Regel laden</button>
+        <fieldset>
+          <legend>Von Sonarr zum Indexer</legend>
+          <p>Gib einen Seriennamen oder eine TVDB-ID und die Staffel aus Sonarr ein. Das Ergebnis zeigt den Suchtext mit der Staffelnummer des Releases.</p>
+          <div class="fields">
+            <label>Serienname <input id="preview-title" placeholder="Ab ins Beet Die Garten Soap"></label>
+            <label>TVDB-ID <input id="preview-id" inputmode="numeric" placeholder="Alternativ zum Seriennamen"></label>
+            <label>Sonarr-Staffel <input id="preview-season" type="number" min="1" max="9999" placeholder="22"></label>
+            <label>Sonarr-Folge <input id="preview-episode" type="number" min="1" max="999" placeholder="Optional"></label>
+          </div>
+          <button type="button" id="preview-search">Indexer-Suche prüfen</button>
+          <output id="search-result" class="preview-result" aria-live="polite">Hier erscheint der Suchtext.</output>
+        </fieldset>
+        <fieldset>
+          <legend>Vom Release zu Sonarr</legend>
+          <p>Füge den vollständigen Release-Titel oder Dateinamen ein. Das Ergebnis zeigt die Umbenennung anhand deiner Regeln.</p>
+          <label>Release-Titel oder Dateiname <input id="preview-release" spellcheck="false" placeholder="Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German.1080p"></label>
+          <button type="button" id="preview-rename">Umbenennung prüfen</button>
+          <output id="release-result" class="preview-result" aria-live="polite">Hier erscheint der Titel für Sonarr.</output>
+        </fieldset>
       </section>
 
       <section id="sabnzbd">
         <h2>SABnzbd</h2>
-        <p id="sabnzbd-info">Lege das Skript und die gespeicherte Regeldatei gemeinsam in den Scripts-Ordner von SABnzbd.</p>
-        <div class="actions">
-          <a class="download" href="/settings/release-renames.json">Gespeicherte Regeln herunterladen</a>
-          <a class="download" href="/settings/sabnzbd-release-rename.py">SABnzbd-Skript herunterladen</a>
-        </div>
+        <h3>Gemeinsamer Scripts-Ordner</h3>
+        <p>Binde denselben Ordner auf dem Docker-Host in beide Container ein. UmlautAdaptarr schreibt das Skript und die Regeldatei hinein. SABnzbd liest beide aus diesem Ordner.</p>
+        <ol>
+          <li>Binde den Host-Ordner in UmlautAdaptarr ein, zum Beispiel unter <code>/app/sabnzbd-scripts</code>. Setze <code>Settings__SabnzbdScriptsDirectory</code> auf diesen Containerpfad.</li>
+          <li>Binde denselben Host-Ordner in SABnzbd ein und trage dort seinen Containerpfad unter <strong>Folders → Scripts Folder</strong> ein.</li>
+          <li>Wähle <code>sabnzbd-release-rename.py</code> einmal in der Sonarr-Kategorie aus. SABnzbd liest die aktualisierte Regeldatei bei jedem Job.</li>
+        </ol>
+        <p id="sabnzbd-info"></p>
+        <details>
+          <summary>Manuelle Einrichtung und Downloads</summary>
+          <p>Wenn die Container keinen gemeinsamen Ordner nutzen, lade beide Dateien herunter. Lege sie nebeneinander in den Scripts-Ordner von SABnzbd. Aktualisiere die dortige Regeldatei nach Änderungen.</p>
+          <div class="actions">
+            <a class="download" href="/settings/release-renames.json">Gespeicherte Regeln herunterladen</a>
+            <a class="download" href="/settings/sabnzbd-release-rename.py">SABnzbd-Skript herunterladen</a>
+          </div>
+        </details>
       </section>
     </div>
 

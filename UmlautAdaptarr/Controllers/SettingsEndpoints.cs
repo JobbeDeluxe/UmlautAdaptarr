@@ -45,7 +45,8 @@ internal static class SettingsEndpoints
             settings = store.Current,
             effectivePrimaryHost = store.PrimaryHost,
             configuredPrimaryHost = options.TitleApiPrimaryHost,
-            sabnzbdAutoExport = !string.IsNullOrWhiteSpace(options.SabnzbdScriptsDirectory)
+            sabnzbdAutoExport = !string.IsNullOrWhiteSpace(options.SabnzbdScriptsDirectory),
+            sabnzbdScriptsDirectory = options.SabnzbdScriptsDirectory
         }));
         group.MapPut("/api", Save).WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));
         group.MapPost("/preview", Preview).WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));

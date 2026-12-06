@@ -52,7 +52,7 @@ function collectRule() {
   rules[selected] = rule;
 }
 
-function showRule(index) {
+function showRule(index, resetPreview = true) {
   selected = index;
   const picker = byId("rule-picker");
   picker.replaceChildren(...rules.map((rule, position) =>
@@ -71,6 +71,32 @@ function showRule(index) {
     ? rule.seasonAnchors.filter(Boolean).map(anchor => anchor.from + " = " + anchor.to).join("\n")
     : "";
   byId("max-episode").value = rule.maxEpisode ?? "";
+  byId("load-example").disabled = selected < 0;
+  if (resetPreview) showPreviewExample(rule);
+}
+
+function showPreviewExample(rule) {
+  const anchor = (Array.isArray(rule.seasonAnchors) ? rule.seasonAnchors : [])
+    .filter(pair => Number.isInteger(pair?.from) && Number.isInteger(pair.to))
+    .reduce((newest, pair) => newest === null || pair.from > newest.from ? pair : newest, null);
+  const episode = Math.min(10, Math.max(1, Number(rule.maxEpisode) || 10));
+  const hasEpisode = typeof rule.from === "string" && rule.from.includes("{episode}");
+  byId("preview-title").value = rule.searchTitle ?? "";
+  byId("preview-id").value = rule.tvdbId ?? "";
+  byId("preview-season").value = anchor?.to ?? "";
+  byId("preview-episode").value = anchor && hasEpisode ? episode : "";
+  let release = typeof rule.from === "string" ? rule.from : "";
+  if (anchor) release = release.replace("{season}", String(anchor.from).padStart(2, "0"));
+  if (hasEpisode) release = release.replace("{episode}", String(episode).padStart(2, "0")) + ".German.1080p";
+  byId("preview-release").value = release.includes("{season}") ? "" : release;
+  previewOutput("search-result", "Hier erscheint der Suchtext.");
+  previewOutput("release-result", "Hier erscheint der Titel für Sonarr.");
+}
+
+function previewOutput(id, text, isError = false) {
+  const output = byId(id);
+  output.textContent = text;
+  output.dataset.error = String(isError);
 }
 
 function draft() {
@@ -135,35 +161,53 @@ byId("import-rules").addEventListener("change", async event => {
   }
 });
 
-byId("run-preview").addEventListener("click", async event => {
-  event.target.disabled = true;
+byId("load-example").addEventListener("click", () => {
   try {
-    const result = await request("/settings/preview", "POST", {
-      settings: draft(),
-      searchTitle: byId("preview-title").value.trim(),
-      tvdbId: byId("preview-id").value.trim(),
-      season: numberOrNull("preview-season"),
-      episode: numberOrNull("preview-episode"),
-      releaseTitle: byId("preview-release").value.trim()
-    });
-    byId("search-result").textContent = result.search ?? "Keine passende Suchregel";
-    byId("release-result").textContent = result.release ?? "Keine passende Umbenennungsregel";
-    message("Vorschau für den aktuellen Entwurf berechnet.");
+    collectRule();
+    showPreviewExample(rules[selected]);
   } catch (error) {
-    byId("search-result").textContent = "–";
-    byId("release-result").textContent = "–";
     message(error.message, true);
-  } finally {
-    event.target.disabled = false;
   }
 });
+
+function bindPreview(buttonId, outputId, resultKey, readInputs, noMatch) {
+  byId(buttonId).addEventListener("click", async event => {
+    event.target.disabled = true;
+    previewOutput(outputId, "Vorschau wird berechnet …");
+    try {
+      const inputs = readInputs();
+      const result = await request("/settings/preview", "POST", { settings: draft(), ...inputs });
+      previewOutput(outputId, result[resultKey] ?? noMatch);
+    } catch (error) {
+      previewOutput(outputId, error.message, true);
+    } finally {
+      event.target.disabled = false;
+    }
+  });
+}
+
+bindPreview("preview-search", "search-result", "search", () => {
+  const searchTitle = byId("preview-title").value.trim();
+  const tvdbId = byId("preview-id").value.trim();
+  if (!searchTitle && !tvdbId) throw new Error("Gib einen Seriennamen oder eine TVDB-ID ein.");
+  if (tvdbId && !/^[1-9]\d*$/.test(tvdbId)) throw new Error("Gib eine gültige TVDB-ID ein.");
+  const season = numberOrNull("preview-season");
+  if (season === null) throw new Error("Gib die Staffelnummer aus Sonarr ein.");
+  return { searchTitle, tvdbId, season, episode: numberOrNull("preview-episode") };
+}, "Keine abweichende Indexer-Suche. Prüfe Suchnamen oder TVDB-ID und die Staffelpaare der Regel.");
+
+bindPreview("preview-rename", "release-result", "release", () => {
+  const releaseTitle = byId("preview-release").value.trim();
+  if (!releaseTitle) throw new Error("Gib einen Release-Titel oder Dateinamen ein.");
+  return { releaseTitle };
+}, "Keine passende Umbenennung. Vergleiche den Beginn des Dateinamens und seine Staffel mit dem Release-Muster.");
 
 byId("save").addEventListener("click", async event => {
   event.target.disabled = true;
   try {
     const result = await request("/settings/api", "PUT", draft());
     byId("effective-backend").textContent = result.effectivePrimaryHost || "PCJones";
-    showRule(selected);
+    showRule(selected, false);
     message("Einstellungen gespeichert.");
   } catch (error) {
     message(error.message, true);
@@ -176,10 +220,9 @@ request("/settings/api").then(result => {
   byId("backend").value = result.settings.primaryTitleApiHost ?? "";
   byId("backend").placeholder = result.configuredPrimaryHost ?? "";
   byId("effective-backend").textContent = result.effectivePrimaryHost || "PCJones";
-  if (result.sabnzbdAutoExport) {
-    byId("sabnzbd-info").textContent =
-      "Der automatische Export in den gemeinsamen Scripts-Ordner ist konfiguriert. Wähle das Skript einmal für deine Sonarr-Kategorie in SABnzbd.";
-  }
+  byId("sabnzbd-info").textContent = result.sabnzbdAutoExport
+    ? "Der Export ist für " + result.sabnzbdScriptsDirectory + " konfiguriert. Gespeicherte Regeln erscheinen dort innerhalb von etwa zehn Sekunden."
+    : "Der automatische Export ist noch nicht eingerichtet.";
   rules = result.settings.rules;
   showRule(rules.length ? 0 : -1);
   byId("editor").hidden = false;
