@@ -50,6 +50,51 @@ Einige Beispiele finden sich [weiter unten](https://github.com/PCJones/UmlautAda
 
 Nicht benötigte Umgebungsvariablen, z.B. falls Readarr oder Lidarr nicht genutzt werden, können entfernt werden.
 
+### Ports und Settings-Seite
+
+| Port | Verwendung |
+| --- | --- |
+| `5006` | HTTP-Proxy für Prowlarr. Beim Austausch des Original-Containers kannst du den bisherigen Host-Port `5006` übernehmen. |
+| `5005` | HTTP-Port für `/settings` und die direkte Indexer-Anbindung ohne HTTP-Proxy. |
+| `5506` | Beispiel für den zusätzlichen **Host-Port** beim Parallelbetrieb. Der zweite Container lauscht intern ebenfalls auf `5006`. |
+
+Eine Compose-Portzuordnung hat die Form `HOST-IP:HOST-PORT:CONTAINER-PORT`.
+Das separate Titel-Backend lauscht intern auf `8080`. Beim Backend-Beispiel
+`127.0.0.1:5080:8080` ist `5080` der Port auf dem Host.
+
+Für die Settings-Seite verwende das Dev-Image
+`ghcr.io/jobbedeluxe/umlautadaptarr:dev` und ergänze die folgenden Einträge
+bei deinem bestehenden UmlautAdaptarr-Dienst. Das Beispiel zeigt beide
+Portzuordnungen für einen direkten Austausch:
+
+```yaml
+ports:
+  - "192.168.178.19:5006:5006"
+  - "127.0.0.1:5005:5005"
+volumes:
+  - "./umlautadaptarr-settings:/app/settings-data"
+environment:
+  - "Settings__SettingsAdminKey=${UMLAUTADAPTARR_SETTINGS_KEY:-}"
+```
+
+Lege `UMLAUTADAPTARR_SETTINGS_KEY` in der lokalen `.env` des Stacks fest.
+Wenn du bereits `Settings__ApiKey` verwendest, kannst du diesen für den
+Login verwenden, solange kein separater Settings-Key gesetzt ist. Melde dich
+mit dem Benutzernamen `admin` an. Das Volume speichert Änderungen auch über
+Container-Neuerstellungen hinweg.
+
+Öffne **[http://127.0.0.1:5005/settings](http://127.0.0.1:5005/settings)** auf
+dem Docker-Host. Für den Zugriff vom PC aus leitest du den Port per SSH weiter
+und öffnest dieselbe Adresse im Browser:
+
+```sh
+ssh -N -L 5005:127.0.0.1:5005 root@192.168.178.19
+```
+
+Auf der Seite kannst du die Titel-API ändern, Serienregeln bearbeiten, die
+Indexer-Suche und die Release-Umbenennung in der Vorschau prüfen und die
+SABnzbd-Dateien herunterladen. [Ausführliche Anleitung](FORK.md#settings-seite-öffnen)
+
 ### Gemeinsamer Scripts-Ordner für SABnzbd
 
 Für den automatischen Export verwendest du das Image
