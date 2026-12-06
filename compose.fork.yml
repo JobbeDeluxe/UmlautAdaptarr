@@ -11,3 +11,10 @@ services:
     env_file:
       - path: .env.umlautadaptarr-fork
         required: false
+    volumes:
+      - type: bind
+        source: ${RELEASE_RENAME_RULES_FILE:-./UmlautAdaptarr/release-renames.json}
+        target: /app/release-renames.json
+        read_only: true
+        bind:
+          create_host_path: false

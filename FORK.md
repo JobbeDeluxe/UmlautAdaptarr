@@ -33,23 +33,62 @@ Compose-Datei, wenn sie bei einer Neuerstellung des Containers bestehen bleiben 
 3. Teste den Indexer und eine gemischte Suche. Für einen Rückwechsel tausche bei
    diesem Indexer die beiden Tags wieder.
 
-## „Ab ins Beet“ mit SABnzbd
+## Serien und Episoden zuordnen
 
-Der Fork korrigiert im Suchergebnis den bestätigten GLOTZE-Release
-`Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.…-GLOTZE` auf
-`Ab.ins.Beet.Die.Garten-Soap.S22E10.…-GLOTZE`. Staffel und Folge entsprechen
-der [TVDB-Aired-Order](https://thetvdb.com/series/off-to-bed-the-garden-soap/episodes/11733043).
-Die Anpassung greift, wenn der Indexer diesen Release im Feed liefert.
+Der Fork und das SABnzbd-Skript verwenden dieselbe JSON-Datei
+[`UmlautAdaptarr/release-renames.json`](UmlautAdaptarr/release-renames.json).
+Bei „Ab ins Beet“ werden alle 16 Folgen im Schema
+`Ab.ins.Beet.Die.Garten-Soap.2014.S2026E…` auf Staffel 22 umgestellt.
+Die Folgennummer sowie Auflösung, Sprache und Releasegruppe bleiben erhalten.
+Die Datei enthält auch explizite Zuordnungen für weitere Jahrgänge aus der
+[TVDB-Staffelliste](https://thetvdb.com/series/off-to-bed-the-garden-soap).
+Jahrgänge mit mehrdeutiger Zuordnung und unbekannte Namensformen werden übersprungen.
+Die Korrektur des Suchergebnisses greift, sobald der Indexer einen passenden Treffer
+im Feed liefert. In der Video-Datei wendet SABnzbd dieselbe Regel auf den Namen an.
+
+Für deine eigenen Regeln kannst du eine Kopie der mitgelieferten JSON-Datei anlegen.
+Ergänze das Array beispielsweise um diese beiden Regeln:
+
+```json
+[
+  {
+    "from": "Andere.Serie.S2024E{episode}",
+    "to": "Andere.Serie.S04E{episode}",
+    "maxEpisode": 12
+  },
+  {
+    "from": "Andere.Serie.S03E08",
+    "to": "Andere.Serie.S02E10"
+  }
+]
+```
+
+`from` wird am Anfang des Namens gesucht. Das passende Stück wird durch `to`
+ersetzt. `{episode}` übernimmt die Folgennummer, und `maxEpisode` ist optional.
+Die erste passende Regel gewinnt. Setze konkrete Ausnahmen daher vor die
+Staffelregel. Ein leeres Array `[]` deaktiviert die konfigurierten Regeln.
+
+Für Compose wählst du die Kopie über `RELEASE_RENAME_RULES_FILE` aus. Spielst du
+zuerst das Update für einen bestehenden Fork ein, hole den neuen Stand mit
+`git pull --ff-only` und baue das Image neu. Bei späteren Änderungen der
+Regeldatei reicht es, den Fork-Container neu zu erstellen.
+
+```sh
+RELEASE_RENAME_RULES_FILE=/pfad/release-renames.json docker compose -f compose.fork.yml up -d --build --force-recreate
+```
+
+## Dateinamen mit SABnzbd korrigieren
 
 Damit auch die entpackte MKV vor dem Import den korrigierten Namen erhält:
 
-1. Kopiere `scripts/sabnzbd-ab-ins-beet.py` in den in SABnzbd unter **Folders →
-   Scripts Folder** eingestellten Ordner. Python 3 muss in der Umgebung von SABnzbd
-   verfügbar sein. Unter Linux mache die Datei mit `chmod +x sabnzbd-ab-ins-beet.py`
-   ausführbar.
+1. Lege `scripts/sabnzbd-release-rename.py` und dieselbe `release-renames.json`
+   nebeneinander im **Scripts Folder** von SABnzbd ab. Falls du die erste Version
+   bereits eingerichtet hast, wähle das neue Skript anstelle von
+   `sabnzbd-ab-ins-beet.py`. Python 3 muss in der Umgebung von SABnzbd verfügbar
+   sein. Unter Linux mache das Skript mit `chmod +x sabnzbd-release-rename.py` ausführbar.
 2. Wähle das Skript beim Download oder als Post-Processing-Skript für die
    Sonarr-Kategorie. Falls die Kategorie bereits ein Skript verwendet, rufe
-   `python3 /pfad/zum/sabnzbd-ab-ins-beet.py` darin nach dem Entpacken auf.
+   `python3 /pfad/zum/sabnzbd-release-rename.py` darin nach dem Entpacken auf.
 3. Prüfe bei diesem Job das Skriptprotokoll in der SABnzbd-History. Wenn Sonarr mit
    `TBA` auf den Episodentitel wartet, prüfe zusätzlich **Media Management →
    Importing → Episode Title Required**.
@@ -58,13 +97,11 @@ Für eine bereits entpackte Datei lässt sich das Skript auch einzeln aufrufen.
 Der erste Befehl zeigt eine Vorschau, der zweite benennt die Datei tatsächlich um.
 
 ```sh
-python3 sabnzbd-ab-ins-beet.py "/pfad/zur/originalen.mkv"
-python3 sabnzbd-ab-ins-beet.py --apply "/pfad/zur/originalen.mkv"
+python3 sabnzbd-release-rename.py "/pfad/zur/originalen.mkv"
+python3 sabnzbd-release-rename.py --apply "/pfad/zur/originalen.mkv"
 ```
 
-Anschließend kannst du die Folge bei Bedarf über Sonarrs **Manual Import** der
-Staffel 22, Folge 10 zuordnen. Weitere Folgen und Releases brauchen jeweils eine
-bestätigte Zuordnung, bevor sie automatisch umbenannt werden.
+Anschließend kannst du die Folge bei Bedarf über Sonarrs **Manual Import** zuordnen.
 
 ## Regressionstests
 

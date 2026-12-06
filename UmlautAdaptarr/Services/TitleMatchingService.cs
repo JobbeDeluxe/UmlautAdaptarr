@@ -8,12 +8,8 @@ using UmlautAdaptarr.Utilities;
 
 namespace UmlautAdaptarr.Services
 {
-    public partial class TitleMatchingService(CacheService cacheService, ILogger<TitleMatchingService> logger, IOptions<GlobalOptions> options)
+    public partial class TitleMatchingService(CacheService cacheService, ILogger<TitleMatchingService> logger, IOptions<GlobalOptions> options, ReleaseRenameRules releaseRenameRules)
     {
-        // GLOTZE's S2026E10 is TVDB 161441, aired order S22E10.
-        private const string AbInsBeetRelease = "Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German.1080p.RTLP.WEB-DL.AAC2.0.H.264-GLOTZE";
-        private const string AbInsBeetCorrectedRelease = "Ab.ins.Beet.Die.Garten-Soap.S22E10.German.1080p.RTLP.WEB-DL.AAC2.0.H.264-GLOTZE";
-
 		public GlobalOptions _options { get; } = options.Value;
 
 		public string RenameTitlesInContent(string content, SearchItem? searchItem)
@@ -44,13 +40,14 @@ namespace UmlautAdaptarr.Services
                         continue;
                     }
 
-                    if (mediaType == "tv" && originalTitle.Equals(AbInsBeetRelease, StringComparison.OrdinalIgnoreCase))
+                    var correctedTitle = mediaType == "tv" ? releaseRenameRules.CorrectTitle(originalTitle) : null;
+                    if (correctedTitle != null && correctedTitle != originalTitle)
                     {
                         if (_options.EnableChangedTitleCache)
                         {
-                            cacheService.CacheTitleRename(AbInsBeetCorrectedRelease, originalTitle);
+                            cacheService.CacheTitleRename(correctedTitle, originalTitle);
                         }
-                        titleElement.Value = AbInsBeetCorrectedRelease;
+                        titleElement.Value = correctedTitle;
                         changed = true;
                         continue;
                     }

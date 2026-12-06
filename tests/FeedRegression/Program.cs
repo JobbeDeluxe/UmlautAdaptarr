@@ -22,7 +22,8 @@ using var memory = new MemoryCache(new MemoryCacheOptions());
 var cache = new CacheService(memory);
 var options = Options.Create(new GlobalOptions { UserAgent = "", EnableChangedTitleCache = true });
 var searchLogger = new RecordingLogger<SearchControllerBase>();
-var matcher = new TitleMatchingService(cache, NullLogger<TitleMatchingService>.Instance, options);
+var rules = new ReleaseRenameRules(Path.Combine(AppContext.BaseDirectory, "release-renames.json"));
+var matcher = new TitleMatchingService(cache, NullLogger<TitleMatchingService>.Instance, options, rules);
 var malformedItem = new SearchItem(1, "1", "Defektes Album", "Defektes Album", null, "audio", null, "Defekter Interpret");
 cache.CacheSearchItem(malformedItem);
 malformedItem.TitleMatchVariations = [null!];
@@ -37,14 +38,54 @@ var audioResult = await Search(audioFeed, "audio.example");
 Check(Titles(audioResult), brokenAudio, "Die Ärzte - Album-[FLAC]");
 
 var mixedFeed = Feed(("Audio > MP3", brokenAudio), ("TV > HD", "Kaputte.Serie.S01E01"),
-    ("TV > HD", validTv), ("5040", beetRelease), ("5040", beetRelease.Replace("E10", "E11")));
+    ("TV > HD", validTv), ("5040", beetRelease), ("5040", beetRelease.Replace("E10", "E11")),
+    ("5040", beetRelease.Replace("2026E10", "2025E01")), ("5040", beetRelease.Replace("E10", "E17")));
 var mixedResult = await Search(mixedFeed, "mixed.example");
 Check(Titles(mixedResult), brokenAudio, "Kaputte.Serie.S01E01", "Über.den.Wolken.S01E02.1080p",
-    correctedBeetRelease, beetRelease.Replace("E10", "E11"));
-if (mixedResult.Descendants("link").Count(link => link.Value == privateLink) != 5 ||
+    correctedBeetRelease, correctedBeetRelease.Replace("E10", "E11"),
+    correctedBeetRelease.Replace("22E10", "21E01"), beetRelease.Replace("E10", "E17"));
+if (mixedResult.Descendants("link").Count(link => link.Value == privateLink) != 7 ||
     cache.GetOriginalTitleFromRenamed(correctedBeetRelease) != beetRelease)
 {
     throw new Exception("Download URLs or the original title were lost.");
+}
+
+foreach (string token in new[] { "2026E10E11", "2026E10-E11", "2026E10.E11", "2015E10", "2026E00" })
+{
+    if (rules.CorrectTitle(beetRelease.Replace("2026E10", token)) != null)
+    {
+        throw new Exception($"Unexpected correction for {token}.");
+    }
+}
+
+for (int episode = 1; episode <= 16; episode++)
+{
+    var title = beetRelease.Replace("E10", $"E{episode:D2}");
+    if (rules.CorrectTitle(title) != correctedBeetRelease.Replace("E10", $"E{episode:D2}"))
+    {
+        throw new Exception($"Missing correction for episode {episode}.");
+    }
+}
+
+var customRulesPath = Path.GetTempFileName();
+try
+{
+    File.WriteAllText(customRulesPath, """
+        [
+          {"from":"Andere.Serie.S01E04","to":"Andere.Serie.S02E10"},
+          {"from":"Andere.Serie.S2024E{episode}","to":"Andere.Serie.S04E{episode}"}
+        ]
+        """);
+    var customRules = new ReleaseRenameRules(customRulesPath);
+    if (customRules.CorrectTitle("Andere.Serie.S01E04.1080p-GRP") != "Andere.Serie.S02E10.1080p-GRP" ||
+        customRules.CorrectTitle("Andere.Serie.S2024E1.1080p-GRP") != "Andere.Serie.S04E01.1080p-GRP")
+    {
+        throw new Exception("Custom exact-episode or season rules failed.");
+    }
+}
+finally
+{
+    File.Delete(customRulesPath);
 }
 
 var unparseable = "<rss><channel>" + privateLink;

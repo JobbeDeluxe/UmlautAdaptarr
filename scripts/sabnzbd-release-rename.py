@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+
+EPISODE_TOKEN = "{episode}"
+SUFFIX_BOUNDARY = r"(?=\Z|[. _]+(?![. _]|EP?[0-9]|[0-9]+(?:\Z|[. _-])))"
+VIDEO_EXTENSIONS = {".mkv", ".mp4", ".m4v", ".avi", ".ts", ".m2ts", ".mov", ".wmv", ".mpg", ".mpeg", ".webm"}
+
+
+def default_rules_path():
+    script = Path(__file__).resolve()
+    sibling = script.with_name("release-renames.json")
+    if sibling.is_file():
+        return sibling
+    return script.parent.parent / "UmlautAdaptarr" / "release-renames.json"
+
+
+def valid_stem(value):
+    return (
+        isinstance(value, str) and value and value == value.strip()
+        and value not in {".", ".."} and not any(
+            character in '/\\<>:"|?*' or ord(character) < 32 or 127 <= ord(character) <= 159
+            for character in value
+        )
+    )
+
+
+def load_rules(path):
+    definitions = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(definitions, list):
+        raise ValueError("Die Umbenennungsregeln müssen ein JSON-Array sein.")
+
+    rules = []
+    for rule in definitions:
+        if not isinstance(rule, dict) or not valid_stem(rule.get("from")) or not valid_stem(rule.get("to")):
+            raise ValueError("Jede Umbenennungsregel braucht ein gültiges from und to.")
+        limit = rule.get("maxEpisode", 999)
+        if type(limit) is not int or not 1 <= limit <= 999:
+            raise ValueError("maxEpisode muss eine ganze Zahl zwischen 1 und 999 sein.")
+        parts = rule["from"].split(EPISODE_TOKEN)
+        replacement = rule["to"]
+        if len(parts) > 2 or replacement.count(EPISODE_TOKEN) >= len(parts):
+            raise ValueError("{episode} darf je Feld einmal vorkommen und muss zuerst in from stehen.")
+        pattern = r"(?P<episode>[0-9]{1,3})".join(map(re.escape, parts))
+        rules.append((re.compile(r"\A" + pattern + SUFFIX_BOUNDARY, re.IGNORECASE), replacement, limit))
+    return rules
+
+
+def correct_title(title, rules):
+    for pattern, replacement, limit in rules:
+        match = pattern.match(title)
+        if match is None:
+            continue
+        episode = match.groupdict().get("episode")
+        if episode is not None and not 1 <= int(episode) <= limit:
+            continue
+        return replacement.replace(EPISODE_TOKEN, (episode or "").zfill(2)) + title[match.end():]
+    return None
+
+
+def rename_episode(path, rules, apply):
+    if path.is_symlink() or not path.is_file():
+        return
+    name = Path(path.name.rstrip())
+    if name.suffix.lower() not in VIDEO_EXTENSIONS:
+        return
+    corrected = correct_title(name.stem, rules)
+    if corrected is None or corrected == name.stem:
+        return
+
+    destination = path.with_name(corrected + name.suffix)
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(f"Zieldatei existiert bereits: {destination.name}")
+    if apply:
+        path.rename(destination)
+        print(f"Umbenannt: {destination.name}")
+    else:
+        print(f"Vorschau: {path.name} -> {destination.name}")
+
+
+def main():
+    try:
+        complete_dir = os.environ.get("SAB_COMPLETE_DIR")
+        if complete_dir:
+            if os.environ.get("SAB_PP_STATUS") != "0":
+                return 0
+            directory = Path(complete_dir)
+            if not directory.is_dir():
+                raise NotADirectoryError(complete_dir)
+            rules = load_rules(default_rules_path())
+            for path in directory.rglob("*"):
+                rename_episode(path, rules, apply=True)
+            return 0
+
+        parser = argparse.ArgumentParser(description="Korrigiert Serien-Dateinamen anhand von release-renames.json.")
+        parser.add_argument("file", type=Path, help="Pfad zur fertig entpackten Videodatei")
+        parser.add_argument("--rules", type=Path, default=default_rules_path(), help="Pfad zur JSON-Regeldatei")
+        parser.add_argument("--apply", action="store_true", help="Datei tatsächlich umbenennen")
+        args = parser.parse_args()
+        if not args.file.is_file():
+            raise FileNotFoundError(args.file)
+        rename_episode(args.file, load_rules(args.rules), apply=args.apply)
+        return 0
+    except (OSError, ValueError) as error:
+        print(error, file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
