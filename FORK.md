@@ -1,4 +1,23 @@
-# UmlautAdaptarr parallel betreiben
+# UmlautAdaptarr-Fork betreiben
+
+## Bestehenden Container ersetzen
+
+Wenn du das Original durch den Fork ersetzt, trage in deinem bestehenden
+Compose-Dienst das Image `ghcr.io/jobbedeluxe/umlautadaptarr:0.7.7-jobbe.1` ein.
+Dienstname, Containername, Ports und Umgebungsvariablen bleiben wie bisher.
+Für die Zuordnung `192.168.178.19:5006:5006` erreicht Prowlarr den Proxy weiterhin
+unter `192.168.178.19:5006`. Der bestehende Proxy samt Indexer-Tags gilt weiter.
+
+Mit Compose kannst du gezielt nur diesen Dienst neu erstellen:
+
+```sh
+docker compose up -d --no-deps umlautadaptarr
+```
+
+## Original und Fork parallel betreiben
+
+Der folgende Aufbau ist für zwei gleichzeitig laufende Instanzen gedacht.
+Der zweite Container bekommt hierfür am Host den eigenen Port `5506`.
 
 Auf dem Docker-Host ausführen:
 

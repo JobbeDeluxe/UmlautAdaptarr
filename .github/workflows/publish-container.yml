@@ -38,16 +38,27 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
           docker buildx create --use
           docker buildx build --platform linux/amd64 --load --tag "$image" --build-arg "VERSION=$version" .
-          container=$(docker run --detach --publish 127.0.0.1::5006 "$image")
-          trap 'docker logs "$container"; docker rm -f "$container"' EXIT
-          proxy=$(docker port "$container" 5006/tcp)
+          mock=$(mktemp -d)
+          mkdir -p "$mock/api/v3/series"
+          printf '[]' > "$mock/api/index.html"
+          printf '[]' > "$mock/api/v3/series/index.html"
+          python3 -m http.server 19899 --bind 127.0.0.1 --directory "$mock" &
+          mock_pid=$!
+          container=$(docker run --detach --network host \
+            -e Sonarr__0__Enabled=true -e Sonarr__0__Host=http://127.0.0.1:19899 \
+            -e Sonarr__0__ApiKey=smoke -e Settings__ApiKey=smoke "$image")
+          trap 'docker logs "$container"; docker rm -f "$container"; kill "$mock_pid"' EXIT
+          proxy_status() {
+            curl --silent --output /dev/null --write-out '%{http_code}' --max-time 1 \
+              --noproxy '' --proxy http://127.0.0.1:5006 http://smoke.invalid/ || true
+          }
           for attempt in {1..20}; do
-            if (echo > "/dev/tcp/127.0.0.1/${proxy##*:}") 2>/dev/null; then
+            if [ "$(proxy_status)" = 407 ]; then
               break
             fi
             sleep 1
           done
-          (echo > "/dev/tcp/127.0.0.1/${proxy##*:}")
+          test "$(proxy_status)" = 407
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker buildx build --platform linux/amd64,linux/arm64 --push --tag "$image" \
             --build-arg "VERSION=$version" \
