@@ -106,7 +106,9 @@ namespace UmlautAdaptarr.Services
             }
             if (!primaryResults.IsEmpty)
             {
-                logger.LogInformation("Primary title backend provided {Count} TV titles.", primaryResults.Count);
+                var translated = primaryResults.Values.Count(result => result.germanTitle != null);
+                logger.LogInformation("Primary title backend provided {Count} TV titles and confirmed {Untranslated} without a German translation.",
+                    translated, primaryResults.Count - translated);
             }
             return results;
         }
@@ -145,7 +147,16 @@ namespace UmlautAdaptarr.Services
                 }
 
                 var title = await response.Content.ReadFromJsonAsync<PrimaryTitleResponse>(cancellationToken);
-                if (title?.Status != "success" || title.TvdbId != tvdbId || string.IsNullOrWhiteSpace(title.GermanTitle))
+                if (title == null || title.TvdbId != tvdbId)
+                {
+                    return null;
+                }
+                if (title.Status == "no_translation")
+                {
+                    // A resolved series without a translation uses the title already provided by Sonarr.
+                    return (null, null);
+                }
+                if (title.Status != "success" || string.IsNullOrWhiteSpace(title.GermanTitle))
                 {
                     return null;
                 }
@@ -257,7 +268,7 @@ namespace UmlautAdaptarr.Services
                 if (titleApiResponseData.status == "success" && !string.IsNullOrEmpty((string)titleApiResponseData.germanTitle))
                 {
                     var tvdbId = (string?)titleApiResponseData.tvdbId;
-                    if (tvdbId != null && await FetchPrimaryTitleAsync(tvdbId) is { } primary)
+                    if (tvdbId != null && await FetchPrimaryTitleAsync(tvdbId) is { germanTitle: not null } primary)
                     {
                         return (primary.germanTitle, tvdbId, primary.aliases);
                     }

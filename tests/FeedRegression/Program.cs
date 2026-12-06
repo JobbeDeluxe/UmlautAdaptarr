@@ -186,17 +186,23 @@ var titleOptions = Options.Create(new GlobalOptions
     UmlautAdaptarrApiHost = "https://legacy.example/api/v1"
 });
 var titleApi = new TitleApiService(titleFixture, NullLogger<TitleApiService>.Instance, titleOptions);
-var titles = await titleApi.FetchGermanTitlesAndAliasesByExternalIdBulkAsync(["161441", "2345", "161441"]);
+var titles = await titleApi.FetchGermanTitlesAndAliasesByExternalIdBulkAsync(["161441", "2345", "435047", "161441"]);
 if (titles["161441"].germanTitle != "Ab ins Beet! Die Garten-Soap" || titles["2345"].germanTitle != "Legacy title" ||
+    titles["435047"] != (null, null) ||
     titleFixture.LegacyBatch != """{"tvdbIds":["2345"]}""")
 {
     throw new Exception("Primary lookup or the per-ID bulk fallback failed.");
 }
 Check(titles["161441"].aliases!, "Ab ins Beet");
+var untranslated = await titleApi.FetchGermanTitleAndAliasesByExternalIdAsync("tv", "435047");
+if (untranslated != (null, null))
+{
+    throw new Exception("A confirmed missing translation triggered the single-title fallback.");
+}
 titleFixture.PrimaryUnavailable = true;
 var failing = await titleApi.FetchGermanTitleAndAliasesByExternalIdAsync("tv", "161441");
 var coolingDown = await titleApi.FetchGermanTitleAndAliasesByExternalIdAsync("tv", "161441");
-if (failing.germanTitle != "Legacy title" || coolingDown.germanTitle != "Legacy title" || titleFixture.PrimaryRequests != 3)
+if (failing.germanTitle != "Legacy title" || coolingDown.germanTitle != "Legacy title" || titleFixture.PrimaryRequests != 5)
 {
     throw new Exception("An unavailable primary backend did not fall back correctly.");
 }
@@ -282,9 +288,12 @@ sealed class TitleBackendFixture : HttpMessageHandler, IHttpClientFactory
             {
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
             }
-            return uri.Query == "?tvdbid=161441"
-                ? Json("""{"status":"success","tvdbId":161441,"germanTitle":"Ab ins Beet! Die Garten-Soap","aliases":[{"name":"Ab ins Beet"}]}""")
-                : new HttpResponseMessage(HttpStatusCode.NotFound);
+            return uri.Query switch
+            {
+                "?tvdbid=161441" => Json("""{"status":"success","tvdbId":161441,"germanTitle":"Ab ins Beet! Die Garten-Soap","aliases":[{"name":"Ab ins Beet"}]}"""),
+                "?tvdbid=435047" => Json("""{"status":"no_translation","tvdbId":435047}"""),
+                _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+            };
         }
 
         if (request.Method == HttpMethod.Post)
