@@ -207,6 +207,40 @@ if (failing.germanTitle != "Legacy title" || coolingDown.germanTitle != "Legacy 
     throw new Exception("An unavailable primary backend did not fall back correctly.");
 }
 
+foreach (var type in new[] { "audio", "book" })
+{
+    var missingAuthor = new SearchItem(901, type + "-missing-author", "Shared Title", "Shared Title",
+        null, type, null, "writer") { AuthorMatchVariations = [null!, " ", "..."] };
+    cache.CacheSearchItem(missingAuthor);
+    if (cache.SearchItemByTitle(type, "Unrelated Author Shared Title") != null)
+        throw new Exception($"Invalid {type} author produced a match.");
+
+    var missingTitle = new SearchItem(902, type + "-missing-title", "Unusable Title", "Unusable Title",
+        null, type, null, "Specific Writer") { TitleMatchVariations = [null!, " ", "..."] };
+    cache.CacheSearchItem(missingTitle);
+    if (cache.SearchItemByTitle(type, "Specific Writer Unrelated Title") != null)
+        throw new Exception($"Invalid {type} title produced a match.");
+
+    var stable = new SearchItem(903, type + "-stable", "Sample Volume", "Sample Volume",
+        null, type, null, "Stable Author");
+    cache.CacheSearchItem(stable);
+    var workers = Enumerable.Range(0, 4).Select(worker => Task.Run(() =>
+    {
+        for (var n = 0; n < 350; n++)
+        {
+            if (worker % 2 == 0)
+            {
+                var id = $"{type}-{worker}-{n}";
+                cache.CacheSearchItem(new SearchItem(n, id, "Other Volume", "Other Volume",
+                    null, type, null, $"Other Writer {worker} {n}"));
+            }
+            else if (!ReferenceEquals(cache.SearchItemByTitle(type, "Stable Author Sample Volume"), stable))
+                throw new Exception($"Concurrent {type} lookup lost the known match.");
+        }
+    }));
+    await Task.WhenAll(workers);
+}
+
 Console.WriteLine("Passed audio-only, mixed, bidirectional Ab ins Beet, malformed-feed, and title provider regression checks.");
 
 async Task<XDocument> Search(string feed, string domain) => XDocument.Parse((await RunSearch(feed, domain)).Content!);
