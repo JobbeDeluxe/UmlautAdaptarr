@@ -95,6 +95,7 @@ function showRule(index, resetPreview = true) {
   const rule = rules[selected] || {};
   byId("rule-fields").disabled = selected < 0;
   byId("remove-rule").disabled = selected < 0;
+  byId("export-button").disabled = rules.length === 0;
   byId("from").value = rule.from ?? "";
   byId("to").value = rule.to ?? "";
   byId("search-title").value = rule.searchTitle ?? "";
@@ -179,6 +180,21 @@ byId("remove-rule").addEventListener("click", () => {
 });
 
 byId("import-button").addEventListener("click", () => byId("import-rules").click());
+byId("export-button").addEventListener("click", () => {
+  try {
+    collectRule();
+    const json = new Blob([JSON.stringify(rules, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(json);
+    link.download = "eigene-regeln.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    message("Eigene Regeln aus dem aktuellen Entwurf exportiert.");
+  } catch (error) {
+    message(error.message, true);
+  }
+});
+
 byId("import-rules").addEventListener("change", async event => {
   const file = event.target.files[0];
   if (!file) return;

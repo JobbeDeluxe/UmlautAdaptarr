@@ -17,6 +17,12 @@ body:
     validations:
       required: true
   - type: textarea
+    id: rule_json
+    attributes:
+      label: Proposed rule (JSON)
+      description: In /settings, choose Eigene Regeln → JSON exportieren. Paste only the proposed rule from eigene-regeln.json here. Remove private data before sharing.
+      render: json
+  - type: textarea
     id: examples
     attributes:
       label: Release filenames and expected output

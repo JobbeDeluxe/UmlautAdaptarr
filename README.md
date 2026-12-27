@@ -96,6 +96,19 @@ Auf der Seite kannst du Serienregeln bearbeiten, die Indexer-Suche und die
 Release-Umbenennung in der Vorschau prüfen und die SABnzbd-Dateien
 herunterladen. [Ausführliche Anleitung](FORK.md#settings-seite-öffnen)
 
+### Eigene Regeln exportieren und vorschlagen
+
+Unter **Eigene Regeln → JSON exportieren** lädst du alle eigenen Regeln aus
+dem aktuellen Entwurf als `eigene-regeln.json` herunter. Die Datei enthält
+auch ungespeicherte Änderungen. Mit **JSON importieren** kannst du den
+Entwurf durch die Regeln aus der Datei ersetzen.
+
+Für einen Vorschlag kopierst du nur die betreffende Regel aus der Datei
+in das Feld **Proposed rule (JSON)**. Falls das Feld fehlt, füge die Regel
+bei den Beispielen ein. Ergänze die TVDB-ID, ein Beispiel mit dem erwarteten
+Titel und ein Gegenbeispiel, bei dem die Regel nicht greifen soll.
+[Regel vorschlagen](https://github.com/JobbeDeluxe/UmlautAdaptarr/issues/new?template=release-rule.yml)
+
 ### Gemeinsamer Scripts-Ordner für SABnzbd
 
 Ergänze für den automatischen Export die folgenden Einträge bei den beiden
