@@ -1,5 +1,27 @@
 # UmlautAdaptarr-Fork betreiben
 
+## Versionen und Releases
+
+Das Docker-Tag `latest` steht für die stabile Version, `dev` für die jüngste
+Entwicklungsversion. Für einen festen Stand kannst du die Versionsnummer als
+Docker-Tag nutzen, etwa `0.8.9-dev` oder `0.8.9`.
+
+Unter **Actions → Publish container → Run workflow** wählst du den Branch
+und die Art der Veröffentlichung. GitHub und Docker verwenden dieselbe
+Versionsnummer. Nur der Git-Tag beginnt zusätzlich mit `v`.
+
+| Branch | Auswahl | Ergebnis |
+| --- | --- | --- |
+| `dev` | `fix` | Start bei `0.8.0-dev`, danach jeweils ein Schritt weiter. Auf `0.8.24-dev` folgt `0.9.0-dev`. |
+| `dev` | `minor` | Bei größeren Änderungen direkt zur nächsten Reihe, etwa von `0.8.9-dev` auf `0.9.0-dev`. |
+| `master` | `stable` | Die jüngste Dev-Version ohne `-dev` veröffentlichen. |
+| beliebig | `rebuild` | Ein vorhandenes Image über seinen Git-Tag neu bauen, auch für ältere `-jobbe`-Tags. |
+
+Für eine stabile Freigabe übernimmst du den getesteten Commit per Fast-Forward
+von `dev` nach `master`. Der Workflow prüft, ob der Commit auf `master` exakt
+dem jüngsten Dev-Tag entspricht. Nach `0.8.9-dev` wird so `0.8.9` stabil,
+der nächste Fix erhält `0.8.10-dev`.
+
 ## Bestehenden Container ersetzen
 
 Wenn du das Original durch den Fork ersetzt, trage in deinem bestehenden
