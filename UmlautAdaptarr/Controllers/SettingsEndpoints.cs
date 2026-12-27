@@ -45,6 +45,7 @@ internal static class SettingsEndpoints
         group.MapGet("/api", (SettingsStore store) => Results.Ok(new
         {
             settings = store.Current,
+            bundledRuleCatalog = store.Catalog,
             effectivePrimaryHost = store.PrimaryHost,
             configuredPrimaryHost = options.TitleApiPrimaryHost,
             sabnzbdAutoExport = !string.IsNullOrWhiteSpace(options.SabnzbdScriptsDirectory),
@@ -80,11 +81,11 @@ internal static class SettingsEndpoints
         }
     }
 
-    private static IResult Preview(PreviewRequest request)
+    private static IResult Preview(PreviewRequest request, SettingsStore store)
     {
         try
         {
-            SettingsStore.Validate(request.Settings, out var rules);
+            var rules = store.PreviewRules(request.Settings);
             var query = new Dictionary<string, string>
             {
                 ["t"] = "tvsearch",
@@ -101,7 +102,7 @@ internal static class SettingsEndpoints
             return Results.Ok(new
             {
                 search = search == null ? null : $"{search.Title} S{search.Season:D2}{episode}",
-                release = string.IsNullOrWhiteSpace(request.ReleaseTitle) ? null : rules.CorrectTitle(request.ReleaseTitle)
+                release = string.IsNullOrWhiteSpace(request.ReleaseTitle) ? null : rules.CorrectTitle(request.ReleaseTitle, request.TvdbId)
             });
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException)

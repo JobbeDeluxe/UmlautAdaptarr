@@ -1,0 +1,32 @@
+name: Reusable release rule
+description: Suggest a release naming rule tied to a known series.
+title: "Release rule: "
+body:
+  - type: input
+    id: metadata
+    attributes:
+      label: TVDB or TMDb ID
+      description: Include the metadata provider and ID. Sonarr rules require a TVDB ID before merging.
+    validations:
+      required: true
+  - type: textarea
+    id: titles
+    attributes:
+      label: Canonical title and source titles
+      description: Include a year if needed to distinguish similarly named series.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Release filenames and expected output
+      description: Include a positive example and a similar title that must not match. No download links, NZBs, tokens, credentials or other private data.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Source reference and checks
+      description: Link public metadata or an issue, and state what you verified in the settings preview, indexer feed, or SABnzbd.
+    validations:
+      required: true

@@ -35,6 +35,13 @@
 
       <section id="serienregeln">
         <h2>Serienregeln</h2>
+        <details id="bundled-rules">
+          <summary>Voreingestellte Vorschläge (<span id="bundled-count">0</span>)</summary>
+          <p>Vorschläge sind standardmäßig aktiv. Deaktivierungen bleiben auch nach einem Update erhalten. Eigene Regeln haben Vorrang.</p>
+          <label class="check-option"><input id="bundled-enabled" type="checkbox" checked> Voreingestellte Vorschläge verwenden</label>
+          <ul id="bundled-list" class="bundled-list"></ul>
+        </details>
+        <h3>Eigene Regeln</h3>
         <div class="rule-picker">
           <label for="rule-picker">Regel auswählen</label>
           <select id="rule-picker"></select>

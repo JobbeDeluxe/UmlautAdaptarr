@@ -40,7 +40,16 @@ namespace UmlautAdaptarr.Services
                         continue;
                     }
 
-                    var correctedTitle = mediaType == "tv" ? releaseRenameRules.CorrectTitle(originalTitle) : null;
+                    var tvdbId = mediaType == "tv"
+                        ? item.Elements().FirstOrDefault(e => e.Name.LocalName == "attr" &&
+                            string.Equals((string?)e.Attribute("name"), "tvdbid", StringComparison.OrdinalIgnoreCase))
+                            ?.Attribute("value")?.Value
+                        : null;
+                    if (string.IsNullOrWhiteSpace(tvdbId) || tvdbId == "0")
+                    {
+                        tvdbId = searchItem?.MediaType == "tv" ? searchItem.ExternalId : null;
+                    }
+                    var correctedTitle = mediaType == "tv" ? releaseRenameRules.CorrectTitle(originalTitle, tvdbId) : null;
                     if (correctedTitle != null && correctedTitle != originalTitle)
                     {
                         ApplyReleaseRename(titleElement, correctedTitle);

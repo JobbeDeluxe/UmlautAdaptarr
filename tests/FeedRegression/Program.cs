@@ -24,6 +24,7 @@ var cache = new CacheService(memory);
 var options = Options.Create(new GlobalOptions { UserAgent = "", EnableChangedTitleCache = true });
 var searchLogger = new RecordingLogger<SearchControllerBase>();
 var rules = new ReleaseRenameRules(Path.Combine(AppContext.BaseDirectory, "release-renames.json"));
+BundledRulesRegression.Run();
 var matcher = new TitleMatchingService(cache, NullLogger<TitleMatchingService>.Instance, options, rules);
 cache.CacheSearchItem(new SearchItem(22, "161441", "Ab ins Beet Die Garten Soap",
     "Ab ins Beet! Die Garten-Soap", "Ab ins Beet Die Garten Soap", "tv", null));

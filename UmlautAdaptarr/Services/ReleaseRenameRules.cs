@@ -59,10 +59,14 @@ public sealed class ReleaseRenameRules
         }
     }
 
-    public string? CorrectTitle(string title)
+    public string? CorrectTitle(string title, string? tvdbId = null)
     {
-        foreach (var (pattern, replacement, maxEpisode, season, _, _) in ActiveRules)
+        foreach (var (pattern, replacement, maxEpisode, season, _, configuredId) in ActiveRules)
         {
+            if (!string.IsNullOrWhiteSpace(tvdbId) && configuredId != null && tvdbId != configuredId)
+            {
+                continue;
+            }
             var match = pattern.Match(title);
             if (!match.Success)
             {

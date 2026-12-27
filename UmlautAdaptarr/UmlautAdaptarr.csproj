@@ -19,7 +19,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FeedRegression" />
     <Content Update="release-renames.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="bundled-release-rules.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="SettingsUi/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../scripts/sabnzbd-release-rename.py" Link="sabnzbd-release-rename.py"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

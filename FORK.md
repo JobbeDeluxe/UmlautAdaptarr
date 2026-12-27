@@ -116,8 +116,11 @@ gespeichert.
 
 ## Serien und Episoden zuordnen
 
-Der Fork und das SABnzbd-Skript verwenden dieselbe JSON-Datei
-[`UmlautAdaptarr/release-renames.json`](UmlautAdaptarr/release-renames.json).
+Der Fork und das SABnzbd-Skript verwenden dieselbe wirksame Regelliste:
+eigene Regeln gefolgt von den aktiven Vorschlägen des
+[versionierten Katalogs](docs/bundled-release-rules.md). Die bisherige
+[`release-renames.json`](UmlautAdaptarr/release-renames.json) dient als
+kompatibler Ausgangspunkt für bestehende, eingebundene Regeldateien.
 Bei „Ab ins Beet“ läuft die Zuordnung ab `S2005 → S01` durchgehend um eine
 Staffel pro Releasejahr. `S2025 → S21` und `S2026 → S22` bestätigen den Abstand
 in der [TVDB-Staffelliste](https://thetvdb.com/series/off-to-bed-the-garden-soap).
@@ -162,7 +165,8 @@ Dateien beim erneuten Aufruf erkennen.
 
 `maxEpisode` kann die Folgennummer bei Bedarf begrenzen. Die erste passende
 Regel gewinnt. Setze konkrete Ausnahmen daher vor die Staffelregel.
-Ein leeres Array `[]` deaktiviert die konfigurierten Regeln.
+Ein leeres Array `[]` enthält keine eigenen Regeln. Mitgelieferte
+Vorschläge werden separat über die Schalter in den Einstellungen deaktiviert.
 
 Mit `searchTitle` schaltest du für eine Staffelregel auch die umgekehrte
 Indexer-Suche ein. Gib hier den Serientitel für die Suche an. Das optionale

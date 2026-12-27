@@ -136,9 +136,12 @@ jobs:
             -H 'X-UmlautAdaptarr-Settings: 1' -d "$draft" "$settings/api" |
             jq -e '.effectivePrimaryHost == "https://umlautadaptarr.unlimited8.de/api/v1"'
           docker exec "$container" test -x /tmp/sabnzbd-scripts/sabnzbd-release-rename.py
-          docker exec "$container" cat /tmp/sabnzbd-scripts/release-renames.json | jq -e 'length > 0'
+          curl -fsS --user admin:smoke-settings "$settings/api" |
+            jq -e '.settings.bundledRulesEnabled and (.bundledRuleCatalog.rules | length) >= 2'
+          curl -fsS --user admin:smoke-settings "$settings/release-renames.json" |
+            jq -e 'any(.[]; .tvdbId == "94801")'
           curl -fsS --user admin:smoke-settings -X PUT -H 'Content-Type: application/json' \
-            -H 'X-UmlautAdaptarr-Settings: 1' -d '{"rules":[]}' "$settings/api"
+            -H 'X-UmlautAdaptarr-Settings: 1' -d '{"rules":[],"bundledRulesEnabled":false}' "$settings/api"
           for attempt in {1..15}; do
             if docker exec "$container" cat /tmp/sabnzbd-scripts/release-renames.json | jq -e 'length == 0'; then
               break

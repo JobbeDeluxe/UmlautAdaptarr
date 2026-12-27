@@ -3,6 +3,38 @@
 const byId = id => document.getElementById(id);
 let rules = [];
 let selected = -1;
+let disabledBundledRules = new Set();
+
+function showBundledRules(catalog) {
+  const entries = catalog?.rules ?? [];
+  byId("bundled-count").textContent = String(entries.length);
+  byId("bundled-list").replaceChildren(...entries.map(entry => {
+    const row = document.createElement("li");
+    const label = document.createElement("label");
+    label.className = "check-option";
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.checked = !disabledBundledRules.has(entry.id);
+    toggle.addEventListener("change", () => {
+      if (toggle.checked) disabledBundledRules.delete(entry.id);
+      else disabledBundledRules.add(entry.id);
+      message("Vorschläge geändert. Speichere, um die Einstellung zu übernehmen.");
+    });
+    label.append(toggle, entry.name);
+    const description = document.createElement("small");
+    description.textContent = "TVDB " + entry.rule.tvdbId + " · " + entry.rule.from + " → " + entry.rule.to;
+    const example = document.createElement("button");
+    example.type = "button";
+    example.textContent = "In Vorschau übernehmen";
+    example.addEventListener("click", () => {
+      showPreviewExample(entry.rule);
+      byId("preview-release").focus();
+    });
+    row.append(label, description, example);
+    return row;
+  }));
+}
+
 
 function message(text, isError = false) {
   const status = byId("status");
@@ -101,7 +133,12 @@ function previewOutput(id, text, isError = false) {
 
 function draft() {
   collectRule();
-  return { primaryTitleApiHost: byId("backend").value.trim(), rules };
+  return {
+    primaryTitleApiHost: byId("backend").value.trim(),
+    rules,
+    bundledRulesEnabled: byId("bundled-enabled").checked,
+    disabledBundledRuleIds: [...disabledBundledRules].sort()
+  };
 }
 
 function numberOrNull(id) {
@@ -199,7 +236,9 @@ bindPreview("preview-search", "search-result", "search", () => {
 bindPreview("preview-rename", "release-result", "release", () => {
   const releaseTitle = byId("preview-release").value.trim();
   if (!releaseTitle) throw new Error("Gib einen Release-Titel oder Dateinamen ein.");
-  return { releaseTitle };
+  const tvdbId = byId("preview-id").value.trim();
+  if (tvdbId && !/^[1-9]\d*$/.test(tvdbId)) throw new Error("Gib eine gültige TVDB-ID ein.");
+  return { releaseTitle, tvdbId };
 }, "Keine passende Umbenennung. Vergleiche den Beginn des Dateinamens und seine Staffel mit dem Release-Muster.");
 
 byId("save").addEventListener("click", async event => {
@@ -224,6 +263,9 @@ request("/settings/api").then(result => {
     ? "Der Export ist für " + result.sabnzbdScriptsDirectory + " konfiguriert. Gespeicherte Regeln erscheinen dort innerhalb von etwa zehn Sekunden."
     : "Der automatische Export ist noch nicht eingerichtet.";
   rules = result.settings.rules;
+  byId("bundled-enabled").checked = result.settings.bundledRulesEnabled !== false;
+  disabledBundledRules = new Set(result.settings.disabledBundledRuleIds ?? []);
+  showBundledRules(result.bundledRuleCatalog);
   showRule(rules.length ? 0 : -1);
   byId("editor").hidden = false;
   byId("save").disabled = false;
