@@ -18,6 +18,7 @@ namespace UmlautAdaptarr.Services
         private DateTime lastRequestTime = DateTime.MinValue;
         private PrimaryFailure? primaryFailure;
         private string? PrimaryHost => settings?.PrimaryHost ?? Options.TitleApiPrimaryHost;
+        private bool FallbackEnabled => settings?.Current.FallbackEnabled != false;
 
         private async Task EnsureMinimumDelayAsync()
         {
@@ -35,7 +36,7 @@ namespace UmlautAdaptarr.Services
             {
                 return primary;
             }
-            return await FetchLegacyTitleAsync(mediaType, externalId);
+            return FallbackEnabled ? await FetchLegacyTitleAsync(mediaType, externalId) : (null, null);
         }
 
         private async Task<(string? germanTitle, string[]? aliases)> FetchLegacyTitleAsync(string mediaType, string externalId)
@@ -99,7 +100,7 @@ namespace UmlautAdaptarr.Services
             }
 
             var missing = ids.Where(id => !primaryResults.ContainsKey(id)).ToArray();
-            var results = missing.Length == 0 ? [] : await FetchLegacyBulkAsync(missing);
+            var results = missing.Length == 0 || !FallbackEnabled ? [] : await FetchLegacyBulkAsync(missing);
             foreach (var (id, title) in primaryResults)
             {
                 results[id] = title;
@@ -180,7 +181,7 @@ namespace UmlautAdaptarr.Services
             var previous = Interlocked.Exchange(ref primaryFailure, new PrimaryFailure(host, now.AddMinutes(1)));
             if (previous?.Host != host || previous.RetryAfter <= now)
             {
-                logger.LogWarning("Primary title backend unavailable ({Reason}); using the fallback title API.", reason);
+                logger.LogWarning("Primary title backend unavailable ({Reason}).", reason);
             }
         }
 
@@ -248,6 +249,11 @@ namespace UmlautAdaptarr.Services
 
         public async Task<(string? germanTitle, string? externalId, string[]? aliases)> FetchGermanTitleAndExternalIdAndAliasesByTitle(string mediaType, string title)
         {
+            if (!FallbackEnabled)
+            {
+                return (null, null, null);
+            }
+
             try
             {
                 await EnsureMinimumDelayAsync();

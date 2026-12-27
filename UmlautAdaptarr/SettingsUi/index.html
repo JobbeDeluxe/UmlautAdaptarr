@@ -11,10 +11,16 @@
 <body>
   <main>
     <header>
-      <a class="brand" href="/settings">
-        <img src="/settings/logo.png" alt="" width="36" height="36">
-        UmlautAdaptarr
-      </a>
+      <div class="app-info">
+        <a class="brand" href="/settings">
+          <img src="/settings/logo.png" alt="" width="36" height="36">
+          UmlautAdaptarr
+        </a>
+        <span>Installiert <strong id="version">…</strong></span>
+        <output id="update-status" aria-live="polite"></output>
+        <a id="update-link" hidden target="_blank" rel="noopener noreferrer"></a>
+        <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
       <h1>Einstellungen</h1>
       <nav aria-label="Abschnitte">
         <a href="#titelquelle">Titelquelle</a>
@@ -29,8 +35,12 @@
         <h2>Titelquelle</h2>
         <label for="backend">Abweichende Backend-URL</label>
         <input id="backend" type="url" autocomplete="off" spellcheck="false">
-        <p>Aktiv <output id="effective-backend"></output></p>
-        <small>Leer übernimmt die serverseitige Einstellung. Der TheTVDB-Key bleibt im Backend.</small>
+        <p>Primäres Backend <output id="effective-backend"></output></p>
+        <label class="check-option">
+          <input type="checkbox" id="fallback-enabled">Fallback-Backend verwenden
+        </label>
+        <output id="fallback-host"></output>
+        <small>Ohne Fallback entfallen die Abfrage fehlender Titel und die Suche nach Seriennamen über dieses Backend.</small>
       </section>
 
       <section id="serienregeln">

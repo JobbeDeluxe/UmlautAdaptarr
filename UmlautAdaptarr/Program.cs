@@ -51,6 +51,7 @@ internal class Program
         builder.Services.AddSingleton<SearchItemLookupService>();
         builder.Services.AddSingleton(new ReleaseRenameRules(Path.Combine(AppContext.BaseDirectory, "release-renames.json")));
         builder.Services.AddSingleton<SettingsStore>();
+        builder.Services.AddSingleton<ReleaseUpdates>();
         builder.Services.AddSingleton<TitleMatchingService>();
         await builder.AddSonarrSupport();
         await builder.AddLidarrSupport();

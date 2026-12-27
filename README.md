@@ -96,6 +96,15 @@ Auf der Seite kannst du Serienregeln bearbeiten, die Indexer-Suche und die
 Release-Umbenennung in der Vorschau prüfen und die SABnzbd-Dateien
 herunterladen. [Ausführliche Anleitung](FORK.md#settings-seite-öffnen)
 
+Oben siehst du die installierte Version, den Update-Status und den Link
+zu GitHub. Beim Öffnen prüft UmlautAdaptarr die Releases des installierten
+Kanals. Der Hinweis auf ein Update führt direkt zur neuen Version.
+
+Unter **Titelquelle** zeigt die Seite die URL des Fallback-Backends an.
+Entferne den Haken bei **Fallback-Backend verwenden** und speichere,
+um dessen Einzel- und Sammelabfragen sowie die Suche nach Seriennamen
+über dieses Backend abzuschalten.
+
 ### Eigene Regeln exportieren und vorschlagen
 
 Unter **Eigene Regeln → JSON exportieren** lädst du alle eigenen Regeln aus

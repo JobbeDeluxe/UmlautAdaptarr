@@ -90,6 +90,7 @@ public sealed class SettingsStore
         var normalized = draft with
         {
             PrimaryTitleApiHost = string.IsNullOrEmpty(host) ? null : host,
+            FallbackEnabled = draft.FallbackEnabled ?? previous?.FallbackEnabled ?? true,
             Rules = previous is null && draft.BundledRulesEnabled is null && draft.DisabledBundledRuleIds is null
                 ? Catalog.RemoveLegacyCopies(draft.Rules)
                 : draft.Rules,
@@ -103,4 +104,4 @@ public sealed class SettingsStore
 }
 
 public sealed record SettingsDraft(string? PrimaryTitleApiHost, JsonElement Rules,
-    bool? BundledRulesEnabled = null, string[]? DisabledBundledRuleIds = null);
+    bool? BundledRulesEnabled = null, string[]? DisabledBundledRuleIds = null, bool? FallbackEnabled = null);

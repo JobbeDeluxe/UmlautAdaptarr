@@ -56,6 +56,25 @@ async function request(path, method = "GET", data = null) {
   return payload;
 }
 
+async function checkUpdates() {
+  const status = byId("update-status");
+  status.textContent = "Suche nach Updates …";
+  try {
+    const update = await request("/settings/update");
+    if (update?.available) {
+      const link = byId("update-link");
+      link.href = "https://github.com/JobbeDeluxe/UmlautAdaptarr/releases/tag/v" + encodeURIComponent(update.latest);
+      link.textContent = "Update auf " + update.latest + " verfügbar";
+      link.hidden = false;
+      status.textContent = "";
+      return;
+    }
+    status.textContent = update ? "Aktuell" : "Update-Prüfung nicht verfügbar";
+  } catch {
+    status.textContent = "Update-Prüfung nicht verfügbar";
+  }
+}
+
 function collectRule() {
   if (selected < 0) return;
 
@@ -136,6 +155,7 @@ function draft() {
   collectRule();
   return {
     primaryTitleApiHost: byId("backend").value.trim(),
+    fallbackEnabled: byId("fallback-enabled").checked,
     rules,
     bundledRulesEnabled: byId("bundled-enabled").checked,
     disabledBundledRuleIds: [...disabledBundledRules].sort()
@@ -261,7 +281,7 @@ byId("save").addEventListener("click", async event => {
   event.target.disabled = true;
   try {
     const result = await request("/settings/api", "PUT", draft());
-    byId("effective-backend").textContent = result.effectivePrimaryHost || "PCJones";
+    byId("effective-backend").textContent = result.effectivePrimaryHost || "Nicht konfiguriert";
     showRule(selected, false);
     message("Einstellungen gespeichert.");
   } catch (error) {
@@ -272,9 +292,13 @@ byId("save").addEventListener("click", async event => {
 });
 
 request("/settings/api").then(result => {
+  byId("version").textContent = result.version;
+  checkUpdates();
   byId("backend").value = result.settings.primaryTitleApiHost ?? "";
   byId("backend").placeholder = result.configuredPrimaryHost ?? "";
-  byId("effective-backend").textContent = result.effectivePrimaryHost || "PCJones";
+  byId("effective-backend").textContent = result.effectivePrimaryHost || "Nicht konfiguriert";
+  byId("fallback-enabled").checked = result.settings.fallbackEnabled !== false;
+  byId("fallback-host").textContent = result.fallbackHost || "Nicht konfiguriert";
   byId("sabnzbd-info").textContent = result.sabnzbdAutoExport
     ? "Der Export ist für " + result.sabnzbdScriptsDirectory + " konfiguriert. Gespeicherte Regeln erscheinen dort innerhalb von etwa zehn Sekunden."
     : "Der automatische Export ist noch nicht eingerichtet.";

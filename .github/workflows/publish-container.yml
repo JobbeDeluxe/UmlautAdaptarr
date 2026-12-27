@@ -120,6 +120,9 @@ jobs:
           settings="http://127.0.0.1:5005/settings"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$settings")" = 401
           curl -fsS --user admin:smoke-settings "$settings" | grep 'Einstellungen' >/dev/null
+          curl -fsS --user admin:smoke-settings "$settings/api" |
+            jq -e --arg version "$version" '.version == $version and .settings.fallbackEnabled and (.fallbackHost | startswith("https://"))'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$settings/update")" = 401
           test "$(curl -fsS --user admin:smoke-settings -o /dev/null -w '%{content_type}' "$settings/logo.png")" = image/png
           test "$(curl -fsS --user admin:smoke-settings -o /dev/null -w '%{content_type}' "$settings/favicon.ico")" = image/x-icon
           curl -fsS --user admin:smoke-settings "$settings/sabnzbd-release-rename.py" | grep 'release-renames.json' >/dev/null
@@ -172,5 +175,5 @@ jobs:
               flags=(--prerelease)
             fi
             gh release create "$RELEASE_TAG" --verify-tag "${flags[@]}" \
-              --title "UmlautAdaptarr $version" --notes "Docker-Image: `$image` oder `$repository:$alias`."
+              --title "UmlautAdaptarr $version" --notes "Docker-Image: \`$image\` oder \`$repository:$alias\`."
           fi

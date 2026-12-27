@@ -44,13 +44,19 @@ internal static class SettingsEndpoints
         group.MapGet("/favicon.ico", () => UiFile("favicon.ico", "image/x-icon"));
         group.MapGet("/api", (SettingsStore store) => Results.Ok(new
         {
+            version = ReleaseUpdates.Installed,
             settings = store.Current,
             bundledRuleCatalog = store.Catalog,
             effectivePrimaryHost = store.PrimaryHost,
             configuredPrimaryHost = options.TitleApiPrimaryHost,
+            fallbackHost = Uri.TryCreate(options.UmlautAdaptarrApiHost, UriKind.Absolute, out var fallback) &&
+                fallback.Scheme is "http" or "https"
+                ? fallback.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped)
+                : null,
             sabnzbdAutoExport = !string.IsNullOrWhiteSpace(options.SabnzbdScriptsDirectory),
             sabnzbdScriptsDirectory = options.SabnzbdScriptsDirectory
         }));
+        group.MapGet("/update", async (ReleaseUpdates updates) => Results.Ok(await updates.CheckAsync()));
         group.MapPut("/api", Save).WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));
         group.MapPost("/preview", Preview).WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));
         group.MapGet("/release-renames.json", (SettingsStore store) =>

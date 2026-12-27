@@ -25,6 +25,20 @@ var options = Options.Create(new GlobalOptions { UserAgent = "", EnableChangedTi
 var searchLogger = new RecordingLogger<SearchControllerBase>();
 var rules = new ReleaseRenameRules(Path.Combine(AppContext.BaseDirectory, "release-renames.json"));
 BundledRulesRegression.Run();
+ReleaseUpdates.Release[] releases =
+[
+    new("v0.9.9", false, false), new("v0.9.10", false, false),
+    new("v0.9.24-dev", true, false), new("v0.10.0-dev", true, false),
+    new("v0.11.0", false, true), new("v0.7.7-jobbe.12", false, false)
+];
+if (ReleaseUpdates.Compare("0.9.9", releases) != new ReleaseUpdates.UpdateStatus("0.9.10", true) ||
+    ReleaseUpdates.Compare("0.9.10", releases) != new ReleaseUpdates.UpdateStatus("0.9.10", false) ||
+    ReleaseUpdates.Compare("0.9.24-dev", releases) != new ReleaseUpdates.UpdateStatus("0.10.0-dev", true) ||
+    ReleaseUpdates.Compare("0.11.0-dev", releases)?.Available != false ||
+    ReleaseUpdates.Compare("0.0.0-local", releases) != null || ReleaseUpdates.Compare("0.9.1", []) != null)
+{
+    throw new Exception("Release channel or version comparison failed.");
+}
 var matcher = new TitleMatchingService(cache, NullLogger<TitleMatchingService>.Instance, options, rules);
 cache.CacheSearchItem(new SearchItem(22, "161441", "Ab ins Beet Die Garten Soap",
     "Ab ins Beet! Die Garten-Soap", "Ab ins Beet Die Garten Soap", "tv", null));
@@ -208,6 +222,32 @@ if (failing.germanTitle != "Legacy title" || coolingDown.germanTitle != "Legacy 
     throw new Exception("An unavailable primary backend did not fall back correctly.");
 }
 
+var settingsDirectory = Directory.CreateTempSubdirectory("ua-fallback-");
+try
+{
+    titleOptions.Value.SettingsDataDirectory = settingsDirectory.FullName;
+    var store = new SettingsStore(rules, titleOptions);
+    var service = new TitleApiService(titleFixture, NullLogger<TitleApiService>.Instance, titleOptions, store);
+    store.Save(store.Current with { FallbackEnabled = false });
+    store.Save(store.Current with { FallbackEnabled = null });
+    var reloaded = new SettingsStore(rules, titleOptions);
+    titleFixture.PrimaryUnavailable = false;
+    var legacyRequests = titleFixture.LegacyRequests;
+    var batch = await service.FetchGermanTitlesAndAliasesByExternalIdBulkAsync(["161441", "2345"]);
+    var single = await service.FetchGermanTitleAndAliasesByExternalIdAsync("tv", "2345");
+    var byName = await service.FetchGermanTitleAndExternalIdAndAliasesByTitle("tv", "Test");
+    if (reloaded.Current.FallbackEnabled != false || titleFixture.LegacyRequests != legacyRequests ||
+        batch.Count != 1 || batch["161441"].germanTitle != "Ab ins Beet! Die Garten-Soap" ||
+        single != (null, null) || byName != (null, null, null))
+    {
+        throw new Exception("The disabled fallback was used or the primary lookup was lost.");
+    }
+}
+finally
+{
+    settingsDirectory.Delete(recursive: true);
+}
+
 foreach (var type in new[] { "audio", "book" })
 {
     var missingAuthor = new SearchItem(901, type + "-missing-author", "Shared Title", "Shared Title",
@@ -308,6 +348,7 @@ sealed class TitleBackendFixture : HttpMessageHandler, IHttpClientFactory
 {
     private int primaryRequests;
     public int PrimaryRequests => Volatile.Read(ref primaryRequests);
+    public int LegacyRequests { get; private set; }
     public string? LegacyBatch { get; private set; }
     public bool PrimaryUnavailable { get; set; }
 
@@ -331,6 +372,7 @@ sealed class TitleBackendFixture : HttpMessageHandler, IHttpClientFactory
             };
         }
 
+        LegacyRequests++;
         if (request.Method == HttpMethod.Post)
         {
             LegacyBatch = await request.Content!.ReadAsStringAsync(cancellationToken);
