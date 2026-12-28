@@ -18,7 +18,6 @@ function showBundledRules(catalog) {
     toggle.addEventListener("change", () => {
       if (toggle.checked) disabledBundledRules.delete(entry.id);
       else disabledBundledRules.add(entry.id);
-      message("Vorschläge geändert. Speichere, um die Einstellung zu übernehmen.");
     });
     label.append(toggle, entry.name);
     const description = document.createElement("small");
@@ -36,10 +35,11 @@ function showBundledRules(catalog) {
 }
 
 
-function message(text, isError = false) {
+function message(text, state = "info") {
   const status = byId("status");
-  status.textContent = text;
-  status.dataset.error = String(isError);
+  status.textContent = state === "error" ? "Fehler – " + text : text;
+  status.dataset.state = state;
+  status.dataset.error = String(state === "error");
 }
 
 async function request(path, method = "GET", data = null) {
@@ -48,10 +48,17 @@ async function request(path, method = "GET", data = null) {
     options.headers = { "Content-Type": "application/json", "X-UmlautAdaptarr-Settings": "1" };
     options.body = JSON.stringify(data);
   }
-  const response = await fetch(path, options);
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error("UmlautAdaptarr ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.");
+  }
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(payload?.error || payload?.detail || "Anfrage fehlgeschlagen (HTTP " + response.status + ").");
+    if (response.status === 401) throw new Error("Bitte lade die Seite neu und melde dich erneut an.");
+    if (response.status === 413) throw new Error("Die Einstellungen sind zu groß. Entferne einige Regeln und versuche es erneut.");
+    throw new Error(payload?.error || payload?.detail || "Der Server hat die Anfrage abgelehnt (HTTP " + response.status + ").");
   }
   return payload;
 }
@@ -147,7 +154,7 @@ function showPreviewExample(rule) {
 
 function previewOutput(id, text, isError = false) {
   const output = byId(id);
-  output.textContent = text;
+  output.textContent = isError ? "Fehler – " + text : text;
   output.dataset.error = String(isError);
 }
 
@@ -177,7 +184,7 @@ byId("rule-picker").addEventListener("change", event => {
     showRule(next);
   } catch (error) {
     event.target.value = selected;
-    message(error.message, true);
+    message(error.message, "error");
   }
 });
 
@@ -186,9 +193,10 @@ byId("add-rule").addEventListener("click", () => {
     collectRule();
     rules.push({ from: "", to: "" });
     showRule(rules.length - 1);
+    markUnsaved();
     byId("from").focus();
   } catch (error) {
-    message(error.message, true);
+    message(error.message, "error");
   }
 });
 
@@ -211,7 +219,7 @@ byId("export-button").addEventListener("click", () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     message("Eigene Regeln aus dem aktuellen Entwurf exportiert.");
   } catch (error) {
-    message(error.message, true);
+    message(error.message, "error");
   }
 });
 
@@ -226,9 +234,9 @@ byId("import-rules").addEventListener("change", async event => {
     }
     rules = imported;
     showRule(rules.length ? 0 : -1);
-    message("Regeln in den Entwurf übernommen.");
+    message("Regeln importiert. Speichere, um sie zu übernehmen.");
   } catch (error) {
-    message(error.message, true);
+    message(error instanceof SyntaxError ? "Die Datei enthält kein gültiges JSON." : error.message, "error");
   } finally {
     event.target.value = "";
   }
@@ -239,7 +247,7 @@ byId("load-example").addEventListener("click", () => {
     collectRule();
     showPreviewExample(rules[selected]);
   } catch (error) {
-    message(error.message, true);
+    message(error.message, "error");
   }
 });
 
@@ -277,17 +285,36 @@ bindPreview("preview-rename", "release-result", "release", () => {
   return { releaseTitle, tvdbId };
 }, "Keine passende Umbenennung. Vergleiche den Beginn des Dateinamens und seine Staffel mit dem Release-Muster.");
 
+function markUnsaved() {
+  message("Ungespeicherte Änderungen");
+}
+
+for (const section of ["titelquelle", "serienregeln"]) {
+  byId(section).addEventListener("input", event => {
+    if (event.target.id !== "rule-picker" && event.target.id !== "import-rules") markUnsaved();
+  });
+}
+
 byId("save").addEventListener("click", async event => {
-  event.target.disabled = true;
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = "Speichert …";
+  byId("editor").inert = true;
+  message("Einstellungen werden gespeichert …");
   try {
     const result = await request("/settings/api", "PUT", draft());
+    if (!result || !("effectivePrimaryHost" in result)) {
+      throw new Error("Der Server hat das Speichern nicht bestätigt.");
+    }
     byId("effective-backend").textContent = result.effectivePrimaryHost || "Nicht konfiguriert";
     showRule(selected, false);
-    message("Einstellungen gespeichert.");
+    message("✓ Gespeichert um " + new Date().toLocaleTimeString("de-DE"), "saved");
   } catch (error) {
-    message(error.message, true);
+    message("Speichern fehlgeschlagen. " + error.message, "error");
   } finally {
-    event.target.disabled = false;
+    byId("editor").inert = false;
+    button.textContent = "Speichern";
+    button.disabled = false;
   }
 });
 
@@ -310,4 +337,4 @@ request("/settings/api").then(result => {
   byId("editor").hidden = false;
   byId("save").disabled = false;
   message("");
-}).catch(error => message(error.message, true));
+}).catch(error => message("Einstellungen konnten nicht geladen werden – " + error.message, "error"));

@@ -21,8 +21,20 @@ public sealed class ReleaseRenameRules
 
     internal void UseSavedRules(ReleaseRenameRules settings) => Volatile.Write(ref savedRules, settings);
 
-    private static Rule[] ReadDefinitions(string json) => JsonSerializer.Deserialize<Rule[]>(json)
-        ?? throw new InvalidDataException("Release rename rules must be a JSON array.");
+    private static Rule[] ReadDefinitions(string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<Rule[]>(json)
+                ?? throw new InvalidDataException("Die Serienregeln müssen ein JSON-Array sein.");
+        }
+        catch (JsonException ex)
+        {
+            var match = Regex.Match(ex.Path ?? "", @"^\$\[(\d+)\]");
+            var rule = match.Success ? $"Regel {int.Parse(match.Groups[1].Value) + 1} – " : "";
+            throw new InvalidDataException($"{rule}Prüfe die Werte in der importierten JSON-Datei.", ex);
+        }
+    }
 
     private List<CompiledRule> ActiveRules => Volatile.Read(ref savedRules)?.rules ?? rules;
 
@@ -30,23 +42,28 @@ public sealed class ReleaseRenameRules
     {
         foreach (var rule in definitions)
         {
-            if (rule is null || !IsValidStem(rule.From) || !IsValidStem(rule.To) || rule.MaxEpisode is < 1 or > 999)
+            var number = rules.Count + 1;
+            if (rule is null || !IsValidStem(rule.From) || !IsValidStem(rule.To))
             {
-                throw new InvalidDataException("Each release rename rule requires a valid from, to and optional maxEpisode.");
+                throw new InvalidDataException($"Regel {number} – Gib ein gültiges Release-Muster und Sonarr-Muster ein. Verwende keine Zeichen wie /, : oder *.");
+            }
+            if (rule.MaxEpisode is < 1 or > 999)
+            {
+                throw new InvalidDataException($"Regel {number} – Die höchste Folgennummer muss zwischen 1 und 999 liegen.");
             }
 
             var from = rule.From!.Split(EpisodeToken);
             var to = rule.To!.Split(EpisodeToken);
             if (from.Length > 2 || to.Length > from.Length)
             {
-                throw new InvalidDataException("Use {episode} at most once in from and only reuse it in to if captured in from.");
+                throw new InvalidDataException($"Regel {number} – Verwende {{episode}} höchstens einmal pro Muster. Wenn es im Sonarr-Muster steht, muss es auch im Release-Muster stehen.");
             }
 
-            var season = CreateSeasonMapping(rule);
+            var season = CreateSeasonMapping(rule, number);
             if (rule.SearchTitle != null &&
                 (string.IsNullOrWhiteSpace(rule.SearchTitle) || season == null || from.Length != 2 || to.Length != 2))
             {
-                throw new InvalidDataException("A searchTitle requires a continuous season rule that preserves {episode}.");
+                throw new InvalidDataException($"Regel {number} – Für einen Suchnamen brauchst du Staffelpaare und die Platzhalter {{season}} und {{episode}} in beiden Mustern.");
             }
             var pattern = string.Concat(Regex.Split(rule.From!, @"(\{episode\}|\{season\})").Select(part => part switch
             {
@@ -138,7 +155,7 @@ public sealed class ReleaseRenameRules
     private static string SearchKey(string? title) =>
         string.Concat((title ?? "").Where(char.IsLetterOrDigit)).ToUpperInvariant();
 
-    private static SeasonMapping? CreateSeasonMapping(Rule rule)
+    private static SeasonMapping? CreateSeasonMapping(Rule rule, int number)
     {
         var fromParts = rule.From!.Split(SeasonToken).Length;
         var toParts = rule.To!.Split(SeasonToken).Length;
@@ -150,14 +167,14 @@ public sealed class ReleaseRenameRules
         if (anchors == null || fromParts != 2 || toParts != 2 || anchors.Length < 2 ||
             anchors.Any(anchor => anchor is null || anchor.From is < 1 or > 9999 || anchor.To is < 1 or > 9999))
         {
-            throw new InvalidDataException("A continuous season rule requires {season} once in both templates and at least two valid season anchors.");
+            throw new InvalidDataException($"Regel {number} – Verwende {{season}} einmal pro Muster und gib mindestens zwei Staffelpaare ein, etwa 2025 = 21 und 2026 = 22.");
         }
 
         var offset = anchors[0].To - anchors[0].From;
         if (anchors.Select(anchor => anchor.From).Distinct().Count() != anchors.Length ||
             anchors.Any(anchor => anchor.To - anchor.From != offset))
         {
-            throw new InvalidDataException("Season anchors must have distinct source seasons and the same offset.");
+            throw new InvalidDataException($"Regel {number} – Jede Ausgangsstaffel darf nur einmal vorkommen. Der Abstand zwischen den Staffelnummern muss in allen Paaren gleich sein.");
         }
         return new SeasonMapping(anchors.Min(anchor => anchor.From), offset);
     }

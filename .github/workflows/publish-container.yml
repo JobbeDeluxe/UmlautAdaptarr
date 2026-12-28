@@ -135,6 +135,9 @@ jobs:
             jq -e '.search == "Ab ins Beet Die Garten Soap S2026E10" and .release == "Ab.ins.Beet.Die.Garten-Soap.S22E10.German"'
           test "$(curl -s -o /dev/null -w '%{http_code}' --user admin:smoke-settings \
             -X PUT -H 'Content-Type: application/json' -d "$draft" "$settings/api")" = 403
+          curl -sS --user admin:smoke-settings -X PUT -H 'Content-Type: application/json' \
+            -H 'X-UmlautAdaptarr-Settings: 1' -d '{"rules":[{"from":"Test","to":""}]}' "$settings/api" |
+            jq -e '.error | contains("Regel 1") and contains("Sonarr-Muster")'
           curl -fsS --user admin:smoke-settings -X PUT -H 'Content-Type: application/json' \
             -H 'X-UmlautAdaptarr-Settings: 1' -d "$draft" "$settings/api" |
             jq -e '.effectivePrimaryHost == "https://umlautadaptarr.unlimited8.de/api/v1"'

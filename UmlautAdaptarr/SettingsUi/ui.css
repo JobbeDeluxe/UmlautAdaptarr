@@ -80,9 +80,20 @@ footer {
   align-items: center;
   gap: 1rem;
 }
-footer p { margin: 0; }
-[data-error="true"] { color: #ffad9e; }
+footer p { margin: 0; overflow-wrap: anywhere; }
+footer button { flex-shrink: 0; }
+#status[data-state="saved"], [data-error="true"] {
+  border: 1px solid;
+  border-radius: .4rem;
+  padding: .65rem .85rem;
+  font-weight: 600;
+}
+#status[data-state="saved"] { color: #a4f5c9; background: #10392c; }
+[data-error="true"] { color: #ffd2cc; background: #482126; border-color: #ff9386; }
+.primary:disabled { cursor: wait; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 39rem) {
   .fields { grid-template-columns: 1fr; }
+  footer { flex-direction: column; align-items: stretch; gap: .5rem; }
+  footer p:empty { display: none; }
 }
