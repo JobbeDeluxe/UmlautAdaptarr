@@ -81,7 +81,8 @@ services:
 
 3. Öffne auf dem Docker-Host [http://127.0.0.1:5005/settings](http://127.0.0.1:5005/settings)
    und melde dich als **admin** mit dem Settings-Passwort an.
-4. Verbinde die gewünschten Indexer in [Prowlarr](#prowlarr).
+4. Verbinde die gewünschten Indexer in [Prowlarr](#prowlarr). Für die
+   automatische Dateiumbenennung ergänze den [gemeinsamen Scripts-Ordner](#sabnzbd).
 
 Für eine zweite Sonarr-Instanz verwende `Sonarr__1__Enabled`,
 `Sonarr__1__Host` und `Sonarr__1__ApiKey`. Für Lidarr und Readarr kannst
@@ -155,16 +156,37 @@ abschalten. Eigene Regeln haben Vorrang.
 
 ## SABnzbd
 
-Binde denselben Scripts-Ordner in beide Container ein. Setze in UAD
-`Settings__SabnzbdScriptsDirectory` auf den Pfad im UAD-Container. Wähle
-in SABnzbd unter **Folders → Scripts Folder** den dortigen Pfad und in
-der Sonarr-Kategorie das Skript `sabnzbd-release-rename.py`.
+Ergänze die folgenden Einträge in den **bestehenden Diensten** deiner
+Compose-Datei. Beide Container brauchen denselben Host-Ordner. Wenn du bereits
+einen Scripts-Ordner hast, verwende dessen Pfad auf beiden Seiten.
+
+```yaml
+services:
+  umlautadaptarr:
+    volumes:
+      - ./umlautadaptarr-settings:/app/settings-data
+      - "/BIG/Docker/plex/sabnzbd-scripts:/app/sabnzbd-scripts"
+    environment:
+      Settings__SabnzbdScriptsDirectory: /app/sabnzbd-scripts
+  sabnzbd:
+    volumes:
+      - "/BIG/Docker/plex/sabnzbd-scripts:/scripts:ro"
+```
+
+Übernimm den Settings-Mount aus dem Schnellstart nur einmal. Falls du
+`environment` als Liste führst, ergänze dort
+`- Settings__SabnzbdScriptsDirectory=/app/sabnzbd-scripts`.
+
+Prüfe die Konfiguration mit `docker compose config -q` und starte beide
+Dienste mit `docker compose up -d umlautadaptarr sabnzbd`. Trage in SABnzbd
+unter **Folders → Scripts Folder** den Pfad `/scripts` ein und wähle für
+die Sonarr-Kategorie das Skript `sabnzbd-release-rename.py`.
 
 UAD schreibt das Skript und die wirksamen Regeln in den gemeinsamen Ordner.
 Nach dem Speichern aktualisiert es `release-renames.json` innerhalb von etwa
 zehn Sekunden. Die Datei enthält eigene Regeln und aktive Vorschläge.
 
-[Compose-Beispiel und manuelle Einrichtung](FORK.md#dateinamen-mit-sabnzbd-korrigieren)
+[Manuelle Einrichtung ohne gemeinsamen Ordner](FORK.md#dateien-einzeln-bereitstellen)
 
 ## Updates
 
