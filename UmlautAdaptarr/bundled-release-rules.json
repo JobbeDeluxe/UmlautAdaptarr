@@ -4,7 +4,7 @@
     {
       "id": "tvdb-161441-calendar-seasons",
       "name": "Ab ins Beet! Die Garten-Soap",
-      "source": "https://github.com/JobbeDeluxe/UmlautAdaptarr/issues/3",
+      "source": "https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues/3",
       "rule": {
         "from": "Ab.ins.Beet.Die.Garten-Soap.2014.S{season}E{episode}",
         "to": "Ab.ins.Beet.Die.Garten-Soap.S{season}E{episode}",
@@ -20,7 +20,7 @@
     {
       "id": "tvdb-94801-human-target-s02-year",
       "name": "Human Target (2010) – Staffel 2",
-      "source": "https://github.com/JobbeDeluxe/UmlautAdaptarr/issues/3",
+      "source": "https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues/3",
       "rule": {
         "from": "Human.Target.S02E{episode}",
         "to": "Human.Target.(2010).S02E{episode}",

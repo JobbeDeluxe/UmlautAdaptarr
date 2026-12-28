@@ -43,7 +43,7 @@ Katalog gelten die neuen expliziten Schalter.
   die Grenze.
 - *Zwei Weihnachtsmänner* wird noch nicht als Vorschlag ausgeliefert:
   Die rückwärtige Indexer-Suche für Teil1/Teil2 hängt von
-  [Issue #2](https://github.com/JobbeDeluxe/UmlautAdaptarr/issues/2) ab.
+  [Issue #2](https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues/2) ab.
 
 Weitere Beispiele über die Vorlage **Reusable release rule** melden;
 keine Zugangsdaten oder Downloadlinks anhängen. Vor Aufnahme immer ein

@@ -2,7 +2,7 @@
 
 ## Dev-Image testen
 
-Das Image `ghcr.io/jobbedeluxe/umlautadaptarr:dev` enthält den Entwicklungsstand.
+Das Image `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:dev` enthält den Entwicklungsstand.
 Trage den gewünschten Tag in den bestehenden Compose-Dienst ein und aktualisiere
 UmlautAdaptarr.
 

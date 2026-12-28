@@ -1,10 +1,13 @@
-# UmlautAdaptarr
+# UmlautAdaptarr Deluxe
 
-<img src="UmlautAdaptarr/SettingsUi/logo.png" width="88" height="88" alt="UmlautAdaptarr-Logo">
+<img src="UmlautAdaptarr/SettingsUi/logo.png" width="88" height="88" alt="UmlautAdaptarr Deluxe">
 
- A tool to work around Sonarr, Radarr, Lidarr and Readarrs problems with foreign languages.
+**Smarter Matching. Reliable Imports.**
 
-## Detailed English description coming soon
+by JobbeDeluxe
+
+UmlautAdaptarr Deluxe (UAD) ist eine Weiterentwicklung von
+[UmlautAdaptarr von PCJones](https://github.com/PCJones/UmlautAdaptarr).
 
 ## Beschreibung
 
@@ -44,7 +47,10 @@ Einige Beispiele finden sich [weiter unten](https://github.com/PCJones/UmlautAda
 
 
 ## Installation
-- [Docker-Image und Anleitung für diesen Fork](FORK.md)
+- **UmlautAdaptarr Deluxe** mit `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:latest` installieren. [Docker-Anleitung](FORK.md)
+
+### Originalprojekt von PCJones
+
 - [Docker](https://hub.docker.com/r/pcjones/umlautadaptarr)
 - Unraid: nach `umlautadaptarr` suchen
 - [Proxmox LXC (unofficial)](https://community-scripts.github.io/ProxmoxVE/scripts?id=umlautadaptarr) - appsettings.json muss nach Installation konfiguriert werden
@@ -116,7 +122,7 @@ Für einen Vorschlag kopierst du nur die betreffende Regel aus der Datei
 in das Feld **Proposed rule (JSON)**. Falls das Feld fehlt, füge die Regel
 bei den Beispielen ein. Ergänze die TVDB-ID, ein Beispiel mit dem erwarteten
 Titel und ein Gegenbeispiel, bei dem die Regel nicht greifen soll.
-[Regel vorschlagen](https://github.com/JobbeDeluxe/UmlautAdaptarr/issues/new?template=release-rule.yml)
+[Regel vorschlagen](https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues/new?template=release-rule.yml)
 
 ### Gemeinsamer Scripts-Ordner für SABnzbd
 

@@ -63,7 +63,7 @@ async function checkUpdates() {
     const update = await request("/settings/update");
     if (update?.available) {
       const link = byId("update-link");
-      link.href = "https://github.com/JobbeDeluxe/UmlautAdaptarr/releases/tag/v" + encodeURIComponent(update.latest);
+      link.href = "https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/releases/tag/v" + encodeURIComponent(update.latest);
       link.textContent = "Update auf " + update.latest + " verfügbar";
       link.hidden = false;
       status.textContent = "";

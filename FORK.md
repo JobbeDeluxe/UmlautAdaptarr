@@ -1,4 +1,4 @@
-# UmlautAdaptarr-Fork betreiben
+# UmlautAdaptarr Deluxe betreiben
 
 ## Versionen und Releases
 
@@ -25,7 +25,7 @@ der nächste Fix erhält `0.8.10-dev`.
 ## Bestehenden Container ersetzen
 
 Wenn du das Original durch den Fork ersetzt, trage in deinem bestehenden
-Compose-Dienst das Image `ghcr.io/jobbedeluxe/umlautadaptarr:latest` ein.
+Compose-Dienst das Image `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:latest` ein.
 Dienstname, Containername, Ports und Umgebungsvariablen bleiben wie bisher.
 Für die Zuordnung `192.168.178.19:5006:5006` erreicht Prowlarr den Proxy weiterhin
 unter `192.168.178.19:5006`. Der bestehende Proxy samt Indexer-Tags gilt weiter.
@@ -44,8 +44,8 @@ Der zweite Container bekommt hierfür am Host den eigenen Port `5506`.
 Auf dem Docker-Host ausführen:
 
 ```sh
-git clone https://github.com/JobbeDeluxe/UmlautAdaptarr.git UmlautAdaptarr-Fork
-cd UmlautAdaptarr-Fork
+git clone https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe.git
+cd UmlautAdaptarr-Deluxe
 docker compose -f compose.fork.yml up -d --build
 ```
 

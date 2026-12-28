@@ -7,7 +7,7 @@ namespace UmlautAdaptarr.Services;
 
 internal sealed class ReleaseUpdates(IHttpClientFactory clients, IMemoryCache cache)
 {
-    private const string ReleasesUrl = "https://api.github.com/repos/JobbeDeluxe/UmlautAdaptarr/releases";
+    private const string ReleasesUrl = "https://api.github.com/repos/JobbeDeluxe/UmlautAdaptarr-Deluxe/releases";
     internal static string Installed { get; } = typeof(ReleaseUpdates).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
 

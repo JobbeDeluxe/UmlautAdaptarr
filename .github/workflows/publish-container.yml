@@ -119,7 +119,7 @@ jobs:
           python3 tests/check_http_proxy.py
           settings="http://127.0.0.1:5005/settings"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$settings")" = 401
-          curl -fsS --user admin:smoke-settings "$settings" | grep 'Einstellungen' >/dev/null
+          curl -fsS --user admin:smoke-settings "$settings" | grep 'UmlautAdaptarr Deluxe' >/dev/null
           curl -fsS --user admin:smoke-settings "$settings/api" |
             jq -e --arg version "$version" '.version == $version and .settings.fallbackEnabled and (.fallbackHost | startswith("https://"))'
           test "$(curl -s -o /dev/null -w '%{http_code}' "$settings/update")" = 401
@@ -175,5 +175,5 @@ jobs:
               flags=(--prerelease)
             fi
             gh release create "$RELEASE_TAG" --verify-tag "${flags[@]}" \
-              --title "UmlautAdaptarr $version" --notes "Docker-Image: \`$image\` oder \`$repository:$alias\`."
+              --title "UmlautAdaptarr Deluxe $version" --notes "Docker-Image: \`$image\` oder \`$repository:$alias\`."
           fi
