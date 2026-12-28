@@ -25,6 +25,7 @@ var options = Options.Create(new GlobalOptions { UserAgent = "", EnableChangedTi
 var searchLogger = new RecordingLogger<SearchControllerBase>();
 var rules = new ReleaseRenameRules(Path.Combine(AppContext.BaseDirectory, "release-renames.json"));
 BundledRulesRegression.Run();
+await YearMatchingRegression.Run(args.Contains("--check-sabnzbd"));
 ReleaseUpdates.Release[] releases =
 [
     new("v0.9.9", false, false), new("v0.9.10", false, false),

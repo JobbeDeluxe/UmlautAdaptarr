@@ -163,6 +163,7 @@ function draft() {
   return {
     primaryTitleApiHost: byId("backend").value.trim(),
     fallbackEnabled: byId("fallback-enabled").checked,
+    yearMatchingEnabled: byId("year-matching-enabled").checked,
     rules,
     bundledRulesEnabled: byId("bundled-enabled").checked,
     disabledBundledRuleIds: [...disabledBundledRules].sort()
@@ -325,6 +326,7 @@ request("/settings/api").then(result => {
   byId("backend").placeholder = result.configuredPrimaryHost ?? "";
   byId("effective-backend").textContent = result.effectivePrimaryHost || "Nicht konfiguriert";
   byId("fallback-enabled").checked = result.settings.fallbackEnabled !== false;
+  byId("year-matching-enabled").checked = result.settings.yearMatchingEnabled !== false;
   byId("fallback-host").textContent = result.fallbackHost || "Nicht konfiguriert";
   byId("sabnzbd-info").textContent = result.sabnzbdAutoExport
     ? "Der Export ist für " + result.sabnzbdScriptsDirectory + " konfiguriert. Gespeicherte Regeln erscheinen dort innerhalb von etwa zehn Sekunden."

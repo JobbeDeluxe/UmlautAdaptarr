@@ -71,7 +71,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Run feed regression checks
-        run: dotnet run --project tests/FeedRegression -c Release
+        run: dotnet run --project tests/FeedRegression -c Release -- --check-sabnzbd
       - name: Build and verify the image
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -96,12 +96,14 @@ jobs:
           mock=$(mktemp -d)
           mkdir -p "$mock/api/v3/series"
           printf '[]' > "$mock/api/index.html"
-          printf '[]' > "$mock/api/v3/series/index.html"
+          printf '[{"id":1,"tvdbId":94801,"title":"Human Target (2010)"}]' > "$mock/api/v3/series/index.html"
+          printf '{"status":"no_translation","tvdbId":94801}' > "$mock/tvshow_german.php"
           python3 -m http.server 19899 --bind 127.0.0.1 --directory "$mock" &
           mock_pid=$!
           container=$(docker run --detach --network host \
             -e Sonarr__0__Enabled=true -e Sonarr__0__Host=http://127.0.0.1:19899 \
             -e Sonarr__0__ApiKey=smoke -e Settings__ApiKey=smoke \
+            -e Settings__TitleApiPrimaryHost=http://127.0.0.1:19899 \
             -e Settings__SettingsAdminKey=smoke-settings \
             -e Settings__SabnzbdScriptsDirectory=/tmp/sabnzbd-scripts "$image")
           trap 'docker logs "$container"; docker rm -f "$container"; kill "$mock_pid"' EXIT
@@ -133,6 +135,14 @@ jobs:
           curl -fsS --user admin:smoke-settings -H 'Content-Type: application/json' \
             -H 'X-UmlautAdaptarr-Settings: 1' -d "$preview" "$settings/preview" |
             jq -e '.search == "Ab ins Beet Die Garten Soap S2026E10" and .release == "Ab.ins.Beet.Die.Garten-Soap.S22E10.German"'
+          year_preview='{"settings":{"rules":[]},"tvdbId":"94801","releaseTitle":"Human.Target.S02E09.German"}'
+          for attempt in {1..10}; do
+            result=$(curl -fsS --user admin:smoke-settings -H 'Content-Type: application/json' \
+              -H 'X-UmlautAdaptarr-Settings: 1' -d "$year_preview" "$settings/preview" | jq -r '.release')
+            if [[ "$result" == "Human.Target.(2010).S02E09.German" ]]; then break; fi
+            sleep 1
+          done
+          test "$result" = 'Human.Target.(2010).S02E09.German'
           test "$(curl -s -o /dev/null -w '%{http_code}' --user admin:smoke-settings \
             -X PUT -H 'Content-Type: application/json' -d "$draft" "$settings/api")" = 403
           curl -sS --user admin:smoke-settings -X PUT -H 'Content-Type: application/json' \
@@ -140,12 +150,12 @@ jobs:
             jq -e '.error | contains("Regel 1") and contains("Sonarr-Muster")'
           curl -fsS --user admin:smoke-settings -X PUT -H 'Content-Type: application/json' \
             -H 'X-UmlautAdaptarr-Settings: 1' -d "$draft" "$settings/api" |
-            jq -e '.effectivePrimaryHost == "https://umlautadaptarr.unlimited8.de/api/v1"'
+            jq -e '.effectivePrimaryHost == "http://127.0.0.1:19899"'
           docker exec "$container" test -x /tmp/sabnzbd-scripts/sabnzbd-release-rename.py
           curl -fsS --user admin:smoke-settings "$settings/api" |
-            jq -e '.settings.bundledRulesEnabled and (.bundledRuleCatalog.rules | length) >= 2'
+            jq -e '.settings.yearMatchingEnabled and .settings.bundledRulesEnabled and (.bundledRuleCatalog.rules | length) >= 1'
           curl -fsS --user admin:smoke-settings "$settings/release-renames.json" |
-            jq -e 'any(.[]; .tvdbId == "94801")'
+            jq -e 'any(.[]; .tvdbId == "161441") and all(.[]; .tvdbId != "94801")'
           curl -fsS --user admin:smoke-settings -X PUT -H 'Content-Type: application/json' \
             -H 'X-UmlautAdaptarr-Settings: 1' -d '{"rules":[],"bundledRulesEnabled":false}' "$settings/api"
           for attempt in {1..15}; do

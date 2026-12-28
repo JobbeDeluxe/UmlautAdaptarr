@@ -45,16 +45,37 @@ namespace UmlautAdaptarr.Services
                             string.Equals((string?)e.Attribute("name"), "tvdbid", StringComparison.OrdinalIgnoreCase))
                             ?.Attribute("value")?.Value
                         : null;
-                    if (string.IsNullOrWhiteSpace(tvdbId) || tvdbId == "0")
+                    var confirmedId = !string.IsNullOrWhiteSpace(tvdbId) && tvdbId != "0";
+                    if (!confirmedId)
                     {
                         tvdbId = searchItem?.MediaType == "tv" ? searchItem.ExternalId : null;
                     }
                     var correctedTitle = mediaType == "tv" ? releaseRenameRules.CorrectTitle(originalTitle, tvdbId) : null;
-                    if (correctedTitle != null && correctedTitle != originalTitle)
+                    if (correctedTitle != null)
                     {
-                        ApplyReleaseRename(titleElement, correctedTitle);
-                        changed = true;
+                        if (correctedTitle != originalTitle)
+                        {
+                            ApplyReleaseRename(titleElement, correctedTitle);
+                            changed = true;
+                        }
                         continue;
+                    }
+
+                    if (mediaType == "tv" && releaseRenameRules.UseYearMatching)
+                    {
+                        var series = searchItem?.MediaType == "tv" ? searchItem : null;
+                        if (series == null && confirmedId)
+                        {
+                            series = cacheService.GetSearchItemByExternalId("tv", tvdbId!);
+                        }
+                        if (confirmedId && series != null && series.ExternalId != tvdbId) continue;
+                        if (YearMatch.TryMatch(originalTitle, series, cacheService, confirmedId) is { } match)
+                        {
+                            SabnzbdScriptExport.RecordYearMatch(_options.SabnzbdScriptsDirectory, match, logger);
+                            ApplyReleaseRename(titleElement, match.Release);
+                            changed = true;
+                            continue;
+                        }
                     }
 
                     var matchingItem = searchItem?.MediaType == mediaType

@@ -54,6 +54,14 @@ namespace UmlautAdaptarr.Controllers
                     RemoveSeriesIdentifiers(queryParameters);
 
                     var titleSearchVariations = new List<string>(searchItem?.TitleSearchVariations);
+                    if (releaseRenameRules.UseYearMatching && searchItem?.TitleYear != null)
+                    {
+                        var withoutYear = searchItem.ExpectedTitle[..^searchItem.TitleYear.Length].TrimEnd();
+                        if (!titleSearchVariations.Contains(withoutYear, StringComparer.OrdinalIgnoreCase))
+                        {
+                            titleSearchVariations.Add(withoutYear);
+                        }
+                    }
 
                     var searchQuery = string.Empty;
                     if (queryParameters.TryGetValue("q", out string? q))

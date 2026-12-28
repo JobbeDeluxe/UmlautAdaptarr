@@ -130,9 +130,6 @@ während Releases das Kalenderjahr verwenden. UAD übersetzt in beide Richtungen
 | Gefundener Release | `Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German` |
 | Ergebnis für Sonarr | `Ab.ins.Beet.Die.Garten-Soap.S22E10.German` |
 
-Bei **Human Target (2010)** ergänzt UAD das Jahr in Staffel 2, Folge 1 bis 13.
-Aus `Human.Target.S02E09` wird `Human.Target.(2010).S02E09`.
-
 Öffne unter `/settings` den Bereich **Serienregeln**. Die mitgelieferten
 Vorschläge sind standardmäßig aktiv. Du kannst sie einzeln oder gemeinsam
 abschalten. Eigene Regeln haben Vorrang.
@@ -144,10 +141,28 @@ abschalten. Eigene Regeln haben Vorrang.
   den Entwurf durch die Regeln aus der Datei.
 - **Speichern** übernimmt die Änderungen für die nächste Suche.
 
+### Fehlende Jahreszahl automatisch ergänzen
+
+UAD übernimmt das Jahr aus dem Sonarr-Titel, wenn dieser auf `(JJJJ)` endet.
+Bei **Human Target (2010)** wird so aus `Human.Target.S02E09` der Titel
+`Human.Target.(2010).S02E09`. Die frühere feste Regel für diese Serie ist
+aus dem Katalog entfernt. Die Automatik gilt auch für weitere Staffeln.
+
+Der Schalter **Fehlende Jahreszahl automatisch ergänzen** ist standardmäßig
+aktiv. Eigene Regeln und aktive Katalogregeln haben Vorrang. UAD prüft den
+Serientitel oder einen bekannten Alias und lässt vorhandene Jahreszahlen
+stehen. Kennt UAD mehrere gleichnamige Serien, muss der Indexer-Treffer
+die passende TVDB-ID enthalten.
+
+Zum Testen wähle unter **Vorschau** die TVDB-ID `94801` und gib
+`Human.Target.S02E09.German` als Release-Titel ein. Die Serie muss in
+Sonarr vorhanden und von UAD eingelesen sein. **Umbenennung prüfen**
+zeigt das Ergebnis, ohne eine Zuordnung für SABnzbd anzulegen.
+
 <details>
 <summary>Einstellungsseite mit Regelkatalog und Beispielregel ansehen</summary>
 
-![UAD-Einstellungen mit Titelquellen, den Vorschlägen für Ab ins Beet und Human Target sowie dem JSON-Import und -Export](docs/einstellungen.png)
+![UAD-Einstellungen mit Jahresautomatik, dem Vorschlag für Ab ins Beet und dem JSON-Import und -Export](docs/einstellungen.png)
 
 </details>
 
@@ -185,6 +200,13 @@ die Sonarr-Kategorie das Skript `sabnzbd-release-rename.py`.
 UAD schreibt das Skript und die wirksamen Regeln in den gemeinsamen Ordner.
 Nach dem Speichern aktualisiert es `release-renames.json` innerhalb von etwa
 zehn Sekunden. Die Datei enthält eigene Regeln und aktive Vorschläge.
+
+Für die Jahresautomatik legt UAD beim Treffer eine Zuordnung unter
+`year-matches` im selben Scripts-Ordner ab. Das Skript sucht sie anhand
+des korrigierten Job- oder NZB-Namens. Es ergänzt das Jahr nur bei einer
+Datei mit passendem Serientitel, Staffel und Folge. Andere Folgen bleiben
+unverändert. Neue Zuordnungen gelten für 30 Tage. Der Schalter wird
+zusammen mit den Regeln synchronisiert.
 
 [Manuelle Einrichtung ohne gemeinsamen Ordner](FORK.md#dateien-einzeln-bereitstellen)
 

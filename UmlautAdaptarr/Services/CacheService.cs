@@ -7,6 +7,7 @@ namespace UmlautAdaptarr.Services
 	public partial class CacheService(IMemoryCache cache)
     {
         private readonly Dictionary<string, HashSet<string>> VariationIndex = [];
+        private readonly Dictionary<string, HashSet<string>> seriesByTitle = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, List<(HashSet<string> TitleVariations, string CacheKey)>> BookVariationIndex = [];
         private readonly Dictionary<string, List<(HashSet<string> TitleVariations, string CacheKey)>> AudioVariationIndex = [];
         private readonly object indexLock = new();
@@ -36,6 +37,12 @@ namespace UmlautAdaptarr.Services
 
             lock (indexLock)
             {
+                foreach (var title in item.YearlessTitles)
+                {
+                    if (!seriesByTitle.TryGetValue(title, out var ids))
+                        seriesByTitle[title] = ids = [];
+                    ids.Add(item.ExternalId);
+                }
                 foreach (var variation in item.TitleMatchVariations ?? [])
                 {
                     if (string.IsNullOrWhiteSpace(variation))
@@ -52,6 +59,18 @@ namespace UmlautAdaptarr.Services
                     }
                     VariationIndex[indexPrefix].Add(cacheKey);
                 }
+            }
+        }
+
+        internal SearchItem? GetUniqueSeries(string title, SearchItem? requested)
+        {
+            lock (indexLock)
+            {
+                if (!seriesByTitle.TryGetValue(title, out var ids)) return requested;
+                if (ids.Count != 1) return null;
+                var id = ids.First();
+                if (requested == null) return GetSearchItemByExternalId("tv", id);
+                return requested.ExternalId == id ? requested : null;
             }
         }
 

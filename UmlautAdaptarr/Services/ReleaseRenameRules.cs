@@ -17,9 +17,13 @@ public sealed class ReleaseRenameRules
     {
     }
 
-    internal static ReleaseRenameRules Parse(string json) => new(ReadDefinitions(json));
+    internal static ReleaseRenameRules Parse(string json, bool yearMatchingEnabled = false) =>
+        new(ReadDefinitions(json)) { YearMatchingEnabled = yearMatchingEnabled };
 
     internal void UseSavedRules(ReleaseRenameRules settings) => Volatile.Write(ref savedRules, settings);
+
+    internal bool YearMatchingEnabled { get; init; }
+    internal bool UseYearMatching => Volatile.Read(ref savedRules)?.YearMatchingEnabled ?? YearMatchingEnabled;
 
     private static Rule[] ReadDefinitions(string json)
     {

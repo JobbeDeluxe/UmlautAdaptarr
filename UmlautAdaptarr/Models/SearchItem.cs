@@ -16,6 +16,8 @@ namespace UmlautAdaptarr.Models
         public string? GermanTitle { get; set; }
         public string[] TitleSearchVariations { get; set; }
         public string[] TitleMatchVariations { get; set; }
+        internal string[] YearlessTitles { get; private set; } = [];
+        internal string? TitleYear { get; private set; }
         public string[] AuthorMatchVariations { get; set; }
         public string MediaType { get; set; }
         // TODO public MediaType instead of string
@@ -46,6 +48,11 @@ namespace UmlautAdaptarr.Models
                 // if mediatype is movie/tv and the Expected Title ends with a year but the german title doesn't then append the year to the german title and to aliases
                 // example: https://thetvdb.com/series/385925-avatar-the-last-airbender -> german Title is without 2024
                 var yearAtEndOfTitleMatch = YearAtEndOfTitleRegex().Match(expectedTitle);
+                if (mediaType == "tv")
+                {
+                    TitleYear = yearAtEndOfTitleMatch.Success ? yearAtEndOfTitleMatch.Value : null;
+                    YearlessTitles = GetYearlessTitles(expectedTitle, germanTitle, aliases);
+                }
                 if (yearAtEndOfTitleMatch.Success)
                 {
                     string year = yearAtEndOfTitleMatch.Value[1..^1];
@@ -56,6 +63,7 @@ namespace UmlautAdaptarr.Models
 
                     if (aliases != null)
                     {
+                        aliases = aliases.ToArray();
                         for (int i = 0; i < aliases.Length; i++)
                         {
                             if (!aliases[i].Contains(year))
@@ -68,6 +76,19 @@ namespace UmlautAdaptarr.Models
 
                 GenerateVariationsForTV(GermanTitle, mediaType, aliases);
             }
+        }
+
+        private string[] GetYearlessTitles(string expectedTitle, string? germanTitle, string[]? aliases)
+        {
+            var titles = new List<string> { expectedTitle };
+            if (germanTitle != null) titles.Add(germanTitle);
+            if (aliases != null) titles.AddRange(aliases);
+            return titles.Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(value => TitleYear != null && value.EndsWith(TitleYear, StringComparison.Ordinal)
+                    ? value[..^TitleYear.Length].TrimEnd() : value)
+                .SelectMany(value => GenerateVariations(value, "tv"))
+                .Where(value => value.Any(char.IsLetter))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
         private void GenerateVariationsForTV(string? germanTitle, string mediaType, string[]? aliases)
@@ -231,7 +252,7 @@ namespace UmlautAdaptarr.Models
             return cleanedVariations.Distinct();
         }
 
-        [GeneratedRegex(@"\(\d{4}\)$")]
+        [GeneratedRegex(@"\([0-9]{4}\)$")]
         private static partial Regex YearAtEndOfTitleRegex();
     }
 }

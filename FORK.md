@@ -216,8 +216,11 @@ Containerpfad und den zugehörigen Host-Ordner.
 UmlautAdaptarr legt dort beim Start das ausführbare Skript und
 `release-renames.json` ab. Beim Speichern in der Settings-Seite aktualisiert
 sich die Regeldatei innerhalb von etwa zehn Sekunden. Ein neues Image kann beim
-Start auch das Skript aktualisieren. Der Export verwaltet nur diese beiden
-Dateien. SABnzbd liest die aktuelle Regeldatei bei jedem Job.
+Start auch das Skript aktualisieren. SABnzbd liest die aktuelle Regeldatei
+bei jedem Job. Für die Jahresautomatik verwaltet UAD zusätzlich
+`year-matches` im gemeinsamen Ordner. Der manuelle Download von Skript und
+Regeldatei unterstützt die festen Regeln. Für die Zuordnung pro Download
+braucht SABnzbd Zugriff auf den gemeinsamen Ordner.
 
 ### Dateien einzeln bereitstellen
 

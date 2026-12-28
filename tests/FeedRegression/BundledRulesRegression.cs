@@ -5,9 +5,8 @@ using UmlautAdaptarr.Services;
 
 internal static class BundledRulesRegression
 {
-    private const string HumanId = "tvdb-94801-human-target-s02-year";
+    private const string BeetId = "tvdb-161441-calendar-seasons";
     private const string Human = "Human.Target.S02E09.Imbroglio.GERMAN.DUBBED.DL.720p.HDTV.x264-euHD";
-    private const string HumanFixed = "Human.Target.(2010).S02E09.Imbroglio.GERMAN.DUBBED.DL.720p.HDTV.x264-euHD";
     private const string Beet = "Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German";
     private const string BeetFixed = "Ab.ins.Beet.Die.Garten-Soap.S22E10.German";
 
@@ -24,39 +23,31 @@ internal static class BundledRulesRegression
                 "{\"rules\":" + File.ReadAllText(defaultPath) + "}");
             var store = new SettingsStore(runtime, options);
             Require(store.Current.Rules.GetArrayLength() == 0, "Legacy Ab ins Beet should migrate, not duplicate");
-            Require(ExportCount(store) == 2, "Both suggestions should export by default");
-            CheckParity(store, runtime, Human, HumanFixed);
+            Require(ExportCount(store) == 1, "Only the Ab ins Beet rule should be bundled");
+            CheckParity(store, runtime, Human, null);
             CheckParity(store, runtime, Beet, BeetFixed);
-            Require(runtime.CorrectTitle(Human, "76857") == null, "Human Target (1992) must not be renamed");
-            foreach (var unrelated in new[]
-            {
-                Human.Replace("S02", "S01"), Human.Replace("E09", "E14"),
-                Human.Replace("E09", "E09E10"), HumanFixed, "Another." + Human
-            })
-                CheckParity(store, runtime, unrelated, null);
 
             // New settings writes retain unrelated opt-outs, including IDs absent in this image.
             var custom = JsonSerializer.Deserialize<JsonElement>(
                 """[{"from":"Other.Show.S01E01","to":"Other.Show.S01E02"}]""");
-            store.Save(new SettingsDraft(null, custom, true, [HumanId, "unknown-future-rule"]));
+            store.Save(new SettingsDraft(null, custom, true, [BeetId, "unknown-future-rule"]));
             store.Save(new SettingsDraft(null, custom)); // Older client omitted the switches.
             Require(store.Current.DisabledBundledRuleIds!.Contains("unknown-future-rule"), "Unknown opt-out lost");
-            CheckParity(store, runtime, Human, null);
-            CheckParity(store, runtime, Beet, BeetFixed);
+            CheckParity(store, runtime, Beet, null);
 
             // Emulate an upgraded catalog: the existing stable ID changes and another rule is added.
             var updated = store.Catalog with
             {
                 Version = store.Catalog.Version + 1,
-                Rules = store.Catalog.Rules.Select(entry => entry.Id == HumanId
-                    ? entry with { Name = "Updated Human Target suggestion" }
+                Rules = store.Catalog.Rules.Select(entry => entry.Id == BeetId
+                    ? entry with { Name = "Updated Ab ins Beet suggestion" }
                     : entry).Append(new BundledReleaseRule("new-test-rule", "New suggestion", "",
                         JsonSerializer.Deserialize<JsonElement>(
                             """{"tvdbId":"123","from":"New.Show.S01E01","to":"New.Show.S01E02"}"""))).ToArray()
             };
             var updatedRuntime = new ReleaseRenameRules(defaultPath);
             store = new SettingsStore(updatedRuntime, options, updated);
-            CheckParity(store, updatedRuntime, Human, null);
+            CheckParity(store, updatedRuntime, Beet, null);
             CheckParity(store, updatedRuntime, "New.Show.S01E01", "New.Show.S01E02");
 
             store.Save(store.Current with { BundledRulesEnabled = false });
@@ -67,11 +58,11 @@ internal static class BundledRulesRegression
             CheckParity(store, updatedRuntime, "Other.Show.S01E01", "Other.Show.S01E02");
 
             var overrideRule = JsonSerializer.Deserialize<JsonElement>(
-                """[{"from":"Human.Target.S02E{episode}","to":"My.Human.Target.S02E{episode}"}]""");
+                """[{"from":"Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10","to":"My.Show.S01E10"}]""");
             store.Save(new SettingsDraft(null, overrideRule, true, []));
-            CheckParity(store, updatedRuntime, Human, Human.Replace("Human.Target", "My.Human.Target"));
+            CheckParity(store, updatedRuntime, Beet, "My.Show.S01E10.German");
             Require(store.PreviewRules(store.Current with { Rules = JsonSerializer.Deserialize<JsonElement>("[]") })
-                .CorrectTitle(Human, "94801") == HumanFixed, "Preview didn't use the effective draft");
+                .CorrectTitle(Beet, "161441") == BeetFixed, "Preview didn't use the effective draft");
         }
         finally
         {

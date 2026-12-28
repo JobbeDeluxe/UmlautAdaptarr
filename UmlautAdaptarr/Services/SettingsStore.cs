@@ -91,6 +91,7 @@ public sealed class SettingsStore
         {
             PrimaryTitleApiHost = string.IsNullOrEmpty(host) ? null : host,
             FallbackEnabled = draft.FallbackEnabled ?? previous?.FallbackEnabled ?? true,
+            YearMatchingEnabled = draft.YearMatchingEnabled ?? previous?.YearMatchingEnabled ?? true,
             Rules = previous is null && draft.BundledRulesEnabled is null && draft.DisabledBundledRuleIds is null
                 ? Catalog.RemoveLegacyCopies(draft.Rules)
                 : draft.Rules,
@@ -98,10 +99,11 @@ public sealed class SettingsStore
             // Keep unknown IDs: a rule may come back in a later release.
             DisabledBundledRuleIds = disabled.Distinct(StringComparer.Ordinal).ToArray()
         };
-        rules = ReleaseRenameRules.Parse(Catalog.EffectiveRules(normalized).GetRawText());
+        rules = ReleaseRenameRules.Parse(Catalog.EffectiveRules(normalized).GetRawText(), normalized.YearMatchingEnabled == true);
         return normalized;
     }
 }
 
 public sealed record SettingsDraft(string? PrimaryTitleApiHost, JsonElement Rules,
-    bool? BundledRulesEnabled = null, string[]? DisabledBundledRuleIds = null, bool? FallbackEnabled = null);
+    bool? BundledRulesEnabled = null, string[]? DisabledBundledRuleIds = null, bool? FallbackEnabled = null,
+    bool? YearMatchingEnabled = null);

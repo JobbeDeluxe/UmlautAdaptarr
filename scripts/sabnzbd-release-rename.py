@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -101,13 +102,43 @@ def correct_title(title, rules):
     return None
 
 
-def rename_episode(path, rules, apply):
+def download_year_rule():
+    directory = default_rules_path().parent / "year-matches"
+    enabled = directory / "enabled"
+    if not enabled.is_file() or enabled.read_text(encoding="ascii") != "1":
+        return None
+
+    for key in ("SAB_FINAL_NAME", "SAB_FILENAME"):
+        name = os.environ.get(key, "").strip()
+        if not name:
+            continue
+        name = re.sub(r"\.nzb$", "", name, flags=re.IGNORECASE)
+        normalized = re.sub(r"[. _]+", ".", name).lower()
+        digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+        path = directory / (digest + ".json")
+        if not path.is_file():
+            continue
+        mapping = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(mapping, dict) or not valid_stem(mapping.get("from")) or not valid_stem(mapping.get("to")):
+            raise ValueError("Ungültige Jahreszuordnung für diesen Download.")
+        source = "[. _]+".join(re.escape(part) for part in re.split(r"[. _]+", mapping["from"]))
+        pattern = re.compile(r"\A" + source + SUFFIX_BOUNDARY, re.IGNORECASE)
+        return pattern, mapping["to"]
+    return None
+
+
+def rename_episode(path, rules, apply, year_rule=None):
     if path.is_symlink() or not path.is_file():
         return
     name = Path(path.name.rstrip())
     if name.suffix.lower() not in VIDEO_EXTENSIONS:
         return
     corrected = correct_title(name.stem, rules)
+    if corrected is None and year_rule is not None:
+        pattern, replacement = year_rule
+        match = pattern.match(name.stem)
+        if match:
+            corrected = replacement + name.stem[match.end():]
     if corrected is None or corrected == name.stem:
         return
 
@@ -131,8 +162,9 @@ def main():
             if not directory.is_dir():
                 raise NotADirectoryError(complete_dir)
             rules = load_rules(default_rules_path())
+            year_rule = download_year_rule()
             for path in directory.rglob("*"):
-                rename_episode(path, rules, apply=True)
+                rename_episode(path, rules, apply=True, year_rule=year_rule)
             return 0
 
         parser = argparse.ArgumentParser(description="Korrigiert Serien-Dateinamen anhand von release-renames.json.")

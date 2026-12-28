@@ -29,6 +29,13 @@ Katalog gelten die neuen expliziten Schalter.
 
 ## Katalogänderungen
 
+**Version 2**
+
+Die feste Regel für *Human Target (2010)* entfällt. Die
+[Jahresautomatik](../README.md#fehlende-jahreszahl-automatisch-ergänzen)
+übernimmt das Jahr aus dem Sonarr-Titel. Eigene Regeln bleiben erhalten.
+Die Staffelzuordnung für *Ab ins Beet!* gilt weiterhin.
+
 **Version 1**
 
 - TVDB 161441, *Ab ins Beet! Die Garten-Soap*: die bestehende Zuordnung

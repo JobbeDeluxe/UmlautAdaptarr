@@ -87,7 +87,7 @@ internal static class SettingsEndpoints
         }
     }
 
-    private static IResult Preview(PreviewRequest request, SettingsStore store)
+    private static IResult Preview(PreviewRequest request, SettingsStore store, CacheService cache)
     {
         try
         {
@@ -105,10 +105,20 @@ internal static class SettingsEndpoints
             }
             var search = rules.GetReleaseSeasonSearch(query, null);
             var episode = search?.Episode is int number ? $"E{number:D2}" : "";
+            string? release = null;
+            if (!string.IsNullOrWhiteSpace(request.ReleaseTitle))
+            {
+                release = rules.CorrectTitle(request.ReleaseTitle, request.TvdbId);
+                if (release == null && rules.UseYearMatching && !string.IsNullOrWhiteSpace(request.TvdbId))
+                {
+                    var series = cache.GetSearchItemByExternalId("tv", request.TvdbId);
+                    release = YearMatch.TryMatch(request.ReleaseTitle, series, cache, confirmedId: true)?.Release;
+                }
+            }
             return Results.Ok(new
             {
                 search = search == null ? null : $"{search.Title} S{search.Season:D2}{episode}",
-                release = string.IsNullOrWhiteSpace(request.ReleaseTitle) ? null : rules.CorrectTitle(request.ReleaseTitle, request.TvdbId)
+                release
             });
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException)

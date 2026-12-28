@@ -45,6 +45,10 @@
 
       <section id="serienregeln">
         <h2>Serienregeln</h2>
+        <label class="check-option">
+          <input type="checkbox" id="year-matching-enabled">Fehlende Jahreszahl automatisch ergänzen
+        </label>
+        <p>UAD übernimmt das Jahr aus dem Sonarr-Titel, z. B. „Human Target (2010)“. Eigene Regeln haben Vorrang. Bei gleichnamigen Serien braucht der Treffer eine passende TVDB-ID.</p>
         <details id="bundled-rules">
           <summary>Voreingestellte Vorschläge (<span id="bundled-count">0</span>)</summary>
           <p>Vorschläge sind standardmäßig aktiv. Deaktivierungen bleiben auch nach einem Update erhalten. Eigene Regeln haben Vorrang.</p>
@@ -95,7 +99,7 @@
         </fieldset>
         <fieldset>
           <legend>Vom Release zu Sonarr</legend>
-          <p>Füge den vollständigen Release-Titel oder Dateinamen ein. Das Ergebnis zeigt die Umbenennung anhand deiner Regeln.</p>
+          <p>Füge den vollständigen Release-Titel oder Dateinamen ein. Für die Jahresautomatik gib oben die TVDB-ID einer in Sonarr erfassten Serie ein.</p>
           <label>Release-Titel oder Dateiname <input id="preview-release" spellcheck="false" placeholder="Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German.1080p"></label>
           <button type="button" id="preview-rename">Umbenennung prüfen</button>
           <output id="release-result" class="preview-result" aria-live="polite">Hier erscheint der Titel für Sonarr.</output>

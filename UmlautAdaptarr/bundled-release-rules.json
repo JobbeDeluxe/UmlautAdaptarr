@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "rules": [
     {
       "id": "tvdb-161441-calendar-seasons",
@@ -15,17 +15,6 @@
           { "from": 2025, "to": 21 },
           { "from": 2026, "to": 22 }
         ]
-      }
-    },
-    {
-      "id": "tvdb-94801-human-target-s02-year",
-      "name": "Human Target (2010) – Staffel 2",
-      "source": "https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues/3",
-      "rule": {
-        "from": "Human.Target.S02E{episode}",
-        "to": "Human.Target.(2010).S02E{episode}",
-        "tvdbId": "94801",
-        "maxEpisode": 13
       }
     }
   ]
