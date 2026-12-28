@@ -76,8 +76,8 @@ Compose-Datei, wenn sie bei einer Neuerstellung des Containers bestehen bleiben 
 
 ## Settings-Seite öffnen
 
-Die [README](README.md#ports-und-settings-seite) nennt den Image-Stand für die
-Settings-Seite.
+Der [Schnellstart](README.md#schnellstart) zeigt einen vollständigen Dienst
+für Sonarr. Für eine bestehende Installation reichen die folgenden Ergänzungen.
 
 Ergänze beim bestehenden UmlautAdaptarr-Dienst unter `ports:` den HTTP-Port für
 die Einstellungen. Unter `volumes:` kommt die Ablage für die gespeicherten

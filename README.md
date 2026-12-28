@@ -1,239 +1,212 @@
-# UmlautAdaptarr Deluxe
+<p align="center">
+  <img src="UmlautAdaptarr/SettingsUi/logo.png" width="104" height="104" alt="UmlautAdaptarr Deluxe">
+</p>
 
-<img src="UmlautAdaptarr/SettingsUi/logo.png" width="88" height="88" alt="UmlautAdaptarr Deluxe">
+<h1 align="center">UmlautAdaptarr Deluxe</h1>
 
-**Smarter Matching. Reliable Imports.**
+<p align="center">
+  <strong>Smarter Matching. Reliable Imports.</strong><br>
+  by JobbeDeluxe
+</p>
 
-by JobbeDeluxe
+<p align="center">
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/releases/latest"><img src="https://img.shields.io/github/v/release/JobbeDeluxe/UmlautAdaptarr-Deluxe?label=Release&amp;style=flat-square&amp;color=00a8cb" alt="Stabiles Release"></a>
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/actions/workflows/publish-container.yml"><img src="https://img.shields.io/github/actions/workflow/status/JobbeDeluxe/UmlautAdaptarr-Deluxe/publish-container.yml?branch=master&amp;label=Build&amp;style=flat-square" alt="Build auf master"></a>
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/stargazers"><img src="https://img.shields.io/github/stars/JobbeDeluxe/UmlautAdaptarr-Deluxe?style=flat-square&amp;label=Sterne&amp;color=f2b92f" alt="GitHub-Sterne"></a>
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues"><img src="https://img.shields.io/github/issues/JobbeDeluxe/UmlautAdaptarr-Deluxe?style=flat-square&amp;label=Issues" alt="Offene Issues"></a>
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/pkgs/container/umlautadaptarr-deluxe"><img src="https://img.shields.io/badge/Docker-Downloads-2496ED?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker-Downloads auf GHCR"></a>
+</p>
 
-UmlautAdaptarr Deluxe (UAD) ist eine Weiterentwicklung von
+<p align="center">
+  <a href="#schnellstart">Schnellstart</a> ·
+  <a href="#prowlarr">Prowlarr</a> ·
+  <a href="#serienregeln">Serienregeln</a> ·
+  <a href="#sabnzbd">SABnzbd</a> ·
+  <a href="#updates">Updates</a> ·
+  <a href="#mitmachen">Mitmachen</a>
+</p>
+
+**UmlautAdaptarr Deluxe (UAD)** hilft Sonarr, Lidarr und Readarr, Releases mit
+deutschen Titeln, Umlauten und abweichenden Schreibweisen zu finden und
+zuzuordnen. UAD sitzt zwischen deiner Anwendung und dem Indexer. Es erweitert
+die Suche um passende Titelvarianten und passt die Namen der Treffer für den
+Import an.
+
+Die Weiterentwicklung von JobbeDeluxe basiert auf
 [UmlautAdaptarr von PCJones](https://github.com/PCJones/UmlautAdaptarr).
 
-## Beschreibung
+## Was UAD für dich erledigt
 
-UmlautAdaptarr löst mehrere Probleme:
-- Releases mit Umlauten werden grundsätzlich nicht korrekt von den *arrs importiert
-- Releases mit Umlauten werden oft nicht korrekt gefunden (*arrs suchen nach "o" statt "ö" & es fehlt häufig die korrekte Zuordnung zur Serie/zum Film beim Indexer)
-- Sonarr & Radarr erwarten immer den englischen Titel von https://thetvdb.com/ bzw. https://www.themoviedb.org/. Das führt bei deutschen Produktionen oder deutschen Übersetzungen oft zu Problemen - falls die *arrs schon mal etwas mit der Meldung `Found matching series/movie via grab history, but release was matched to series by ID. Automatic import is not possible/` nicht importiert haben, dann war das der Grund.
-- Releases mit schlechtem Naming (z.B. von der Group TvR die kein "GERMAN" in den Releasename tun) werden korrigiert, so dass Sonarr&Radarr diese korrekt erkennen (optional)
-- Zusätzlich werden einige andere Fehler behoben, die häufig dazu führen, dass Titel nicht erfolgreich gefunden, geladen oder importiert werden.
-
-## Wie macht UmlautAdaptarr das?
-UmlautAdaptarr tut so, als wäre es ein Indexer. In Wahrheit schaltet sich UmlautAdaptarr aber nur zwischen die *arrs und den echten Indexer und kann somit die Suchen sowie die Ergebnisse abfangen und bearbeiten.
-Am Ende werden die gefundenen Releases immer so umbenannt, dass die Arrs sie einwandfrei erkennen.
-Einige Beispiele finden sich [weiter unten](https://github.com/PCJones/UmlautAdaptarr?tab=readme-ov-file#beispiel-funktionalit%C3%A4t).
-
-
-## Features
-
-| Feature                                                           | Status        |
-|-------------------------------------------------------------------|---------------|
-| Prowlarr & NZB Hydra Support                                      |✓              |
-| Sonarr Support                                                    |✓              |
-| Lidarr Support                                                    |✓              |
-| Readarr Support                                                   |✓              |
-| Releases mit deutschem Titel werden erkannt                       |✓              |
-| Releases mit TVDB-Alias Titel werden erkannt                      |✓              |
-| Korrekte Suche und Erkennung von Titel mit Umlauten               |✓              |
-| Anfragen-Caching für 12 Minuten zur Reduzierung der API-Zugriff   |✓              |
-| Usenet (newznab) Support                                          |✓              |
-| Torrent (torznab) Support                                         |✓              |
-| Support von mehreren *arr-Instanzen des gleichen Typs (z.B. 2x Sonarr)|✓          |             
-| Sonarr-Release-Titel per Serienregel umbenennen (optional)           | ✓             |
-| Radarr Support                                                    | in Arbeit     |
-| Settings-Seite für Serienregeln                                   | ✓             |
-| Unterstützung weiterer Sprachen neben Deutsch                     | Geplant       |
-| Wünsche?                                                          | Vorschläge?   |
-
-
-## Installation
-- **UmlautAdaptarr Deluxe** mit `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:latest` installieren. [Docker-Anleitung](FORK.md)
-
-### Originalprojekt von PCJones
-
-- [Docker](https://hub.docker.com/r/pcjones/umlautadaptarr)
-- Unraid: nach `umlautadaptarr` suchen
-- [Proxmox LXC (unofficial)](https://community-scripts.github.io/ProxmoxVE/scripts?id=umlautadaptarr) - appsettings.json muss nach Installation konfiguriert werden
-- [Seedbox/Binary](https://github.com/PCJones/UmlautAdaptarr/blob/master/run_on_seedbox.sh)
-
-Nicht benötigte Umgebungsvariablen, z.B. falls Readarr oder Lidarr nicht genutzt werden, können entfernt werden.
-
-### Ports und Settings-Seite
-
-| Port | Verwendung |
+| Anwendung | Funktion |
 | --- | --- |
-| `5006` | HTTP-Proxy für Prowlarr. Beim Austausch des Original-Containers kannst du den bisherigen Host-Port `5006` übernehmen. |
-| `5005` | HTTP-Port für `/settings` und die direkte Indexer-Anbindung ohne HTTP-Proxy. |
-| `5506` | Beispiel für den zusätzlichen **Host-Port** beim Parallelbetrieb. Der zweite Container lauscht intern ebenfalls auf `5006`. |
+| Sonarr | Deutsche Serientitel und TVDB-Aliase erkennen, Staffeln umrechnen und Release-Namen korrigieren |
+| Lidarr und Readarr | Musik, Bücher und Hörbücher anhand von Titel und Künstler oder Autor zuordnen |
+| Prowlarr und NZBHydra | Newznab- und Torznab-Indexer über den HTTP-Proxy oder direkt anbinden |
+| SABnzbd | Entpackte Dateien vor dem Import nach denselben Serienregeln umbenennen |
 
-Eine Compose-Portzuordnung hat die Form `HOST-IP:HOST-PORT:CONTAINER-PORT`.
+Du kannst mehrere Instanzen derselben Anwendung verbinden, etwa Sonarr für HD
+und 4K. UAD speichert Indexer-Antworten standardmäßig 12 Minuten im Cache.
+Für Radarr gibt es derzeit keine eigene Titelzuordnung.
 
-Ergänze für die Settings-Seite die folgenden Einträge bei deinem bestehenden
-UmlautAdaptarr-Dienst. Das Beispiel zeigt beide Portzuordnungen für einen
-direkten Austausch.
+## Schnellstart
 
-```yaml
-ports:
-  - "192.168.178.19:5006:5006"
-  - "127.0.0.1:5005:5005"
-volumes:
-  - "./umlautadaptarr-settings:/app/settings-data"
-environment:
-  - "Settings__SettingsAdminKey=${UMLAUTADAPTARR_SETTINGS_KEY:-}"
-```
-
-Lege `UMLAUTADAPTARR_SETTINGS_KEY` in der lokalen `.env` des Stacks fest.
-Wenn du den Key direkt in der `environment:`-Liste setzt, umschließe bei
-Bedarf die gesamte Zeile mit Anführungszeichen (`- "NAME=WERT"`).
-Wenn du bereits `Settings__ApiKey` verwendest, kannst du diesen für den
-Login verwenden, solange kein separater Settings-Key gesetzt ist. Melde dich
-mit dem Benutzernamen `admin` an. Das Volume speichert Änderungen auch über
-Container-Neuerstellungen hinweg.
-
-Öffne **[http://127.0.0.1:5005/settings](http://127.0.0.1:5005/settings)** auf
-dem Docker-Host. Für den Zugriff vom PC aus leitest du den Port per SSH weiter
-und öffnest dieselbe Adresse im Browser:
-
-```sh
-ssh -N -L 5005:127.0.0.1:5005 root@192.168.178.19
-```
-
-Auf der Seite kannst du Serienregeln bearbeiten, die Indexer-Suche und die
-Release-Umbenennung in der Vorschau prüfen und die SABnzbd-Dateien
-herunterladen. [Ausführliche Anleitung](FORK.md#settings-seite-öffnen)
-
-Oben siehst du die installierte Version, den Update-Status und den Link
-zu GitHub. Beim Öffnen prüft UmlautAdaptarr die Releases des installierten
-Kanals. Der Hinweis auf ein Update führt direkt zur neuen Version.
-
-Unter **Titelquelle** zeigt die Seite die URL des Fallback-Backends an.
-Entferne den Haken bei **Fallback-Backend verwenden** und speichere,
-um dessen Einzel- und Sammelabfragen sowie die Suche nach Seriennamen
-über dieses Backend abzuschalten.
-
-### Eigene Regeln exportieren und vorschlagen
-
-Unter **Eigene Regeln → JSON exportieren** lädst du alle eigenen Regeln aus
-dem aktuellen Entwurf als `eigene-regeln.json` herunter. Die Datei enthält
-auch ungespeicherte Änderungen. Mit **JSON importieren** kannst du den
-Entwurf durch die Regeln aus der Datei ersetzen.
-
-Für einen Vorschlag kopierst du nur die betreffende Regel aus der Datei
-in das Feld **Proposed rule (JSON)**. Falls das Feld fehlt, füge die Regel
-bei den Beispielen ein. Ergänze die TVDB-ID, ein Beispiel mit dem erwarteten
-Titel und ein Gegenbeispiel, bei dem die Regel nicht greifen soll.
-[Regel vorschlagen](https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues/new?template=release-rule.yml)
-
-### Gemeinsamer Scripts-Ordner für SABnzbd
-
-Ergänze für den automatischen Export die folgenden Einträge bei den beiden
-**vorhandenen Diensten unter `services:`**. Verwende den tatsächlichen Host-Pfad
-deines Scripts-Ordners an beiden Stellen. Deine bisherigen Ports, Variablen
-und Mounts bleiben in den jeweiligen Listen.
+Für Docker auf **AMD64 oder ARM64**. Das Beispiel setzt voraus, dass Sonarr
+und Prowlarr im selben Compose-Netz laufen und Sonarr dort unter `sonarr`
+erreichbar ist. Ergänze den Dienst unter `services` in deinem Stack.
 
 ```yaml
 services:
   umlautadaptarr:
+    image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5005:5005"
+    volumes:
+      - ./umlautadaptarr-settings:/app/settings-data
     environment:
-      - Settings__SabnzbdScriptsDirectory=/app/sabnzbd-scripts
-    volumes:
-      - "/BIG/Docker/plex/sabnzbd-scripts:/app/sabnzbd-scripts"
-  sabnzbd:
-    volumes:
-      - "/BIG/Docker/plex/sabnzbd-scripts:/scripts:ro"
+      Sonarr__0__Enabled: "true"
+      Sonarr__0__Host: http://sonarr:8989
+      Sonarr__0__ApiKey: "${SONARR_API_KEY:?SONARR_API_KEY fehlt}"
+      Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"
 ```
 
-In einer `environment:`-Liste wie `- TZ=Europe/Berlin` gilt für jede Variable
-die Schreibweise `- NAME=WERT`. `Settings__SabnzbdScriptsDirectory` enthält den
-Pfad **im UmlautAdaptarr-Container**, also die rechte Seite seines Mounts.
-Der Schalter aktiviert den Export von Skript und Regeldatei.
+1. Trage in der `.env` neben der Compose-Datei den Sonarr-API-Key als
+   `SONARR_API_KEY` und ein eigenes Passwort als `UMLAUTADAPTARR_SETTINGS_KEY` ein.
+2. Prüfe die Konfiguration und starte UAD.
 
-Stelle in SABnzbd unter **Folders → Scripts Folder** den Pfad `/scripts` ein.
-Wenn du bereits einen Scripts-Ordner eingerichtet hast, verwende dessen
-Host- und Containerpfad weiter. Wähle anschließend
-`sabnzbd-release-rename.py` in der Sonarr-Kategorie aus. Nach Änderungen in
-der Settings-Seite wird `release-renames.json` innerhalb von etwa zehn
-Sekunden im gemeinsamen Ordner aktualisiert.
+   ```sh
+   docker compose config -q
+   docker compose up -d umlautadaptarr
+   ```
 
-Prüfe den Stack nach dem Einfügen mit `docker compose config -q`.
-Die [Fork-Anleitung](FORK.md#gemeinsamen-scripts-ordner-automatisch-bef%C3%BCllen)
-beschreibt die Mounts und die Aktivierung im Detail.
+3. Öffne auf dem Docker-Host [http://127.0.0.1:5005/settings](http://127.0.0.1:5005/settings)
+   und melde dich als **admin** mit dem Settings-Passwort an.
+4. Verbinde die gewünschten Indexer in [Prowlarr](#prowlarr).
 
-### Konfiguration in Prowlarr (**empfohlen**)
-Das ist die **empfohlene** Methode um den UmlautAdaptarr einzurichten. Sie hat den Vorteil, dass es, sofern man mehrere Indexer nutzt, keinen Geschwindigkeitsverlust bei der Suche geben sollte.
+Für eine zweite Sonarr-Instanz verwende `Sonarr__1__Enabled`,
+`Sonarr__1__Host` und `Sonarr__1__ApiKey`. Für Lidarr und Readarr kannst
+du dieselben Felder mit `Lidarr__0__` bzw. `Readarr__0__` verwenden.
 
-1) Setze die benötigten [Docker Umgebungsvariablen](https://hub.docker.com/r/pcjones/umlautadaptarr) in deiner docker-compose Datei bzw. in deinem docker run Befehl
-2) In Prowlarr: Settings>Indexers bzw. Einstellungen>Indexer öffnen
-3) Lege einen neuen HTTP-Proxy an:
+[Zugriff per SSH](FORK.md#settings-seite-öffnen) ·
+[Parallelbetrieb mit dem Original](FORK.md#original-und-fork-parallel-betreiben) ·
+[Eigene Titel-API](docs/development.md#eigene-titel-api-betreiben)
 
-![Image](https://github.com/PCJones/UmlautAdaptarr/assets/377223/b97418d8-d972-4e3c-9d2f-3a830a5ac0a3)
+## Prowlarr
 
-- Name: UmlautAdaptarr HTTP Proxy (Beispiel)
-- Port: `5006` (Port beachten!) 
-- Tag: `umlautadaptarr`
-- Host: Je nachdem, wie deine Docker-Konfiguration ist, kann es sein, dass du entweder `umlautadaptarr` oder `localhost`, oder ggf. die IP des Host setzen musst. Probiere es sonst einfach aus, indem du auf Test klickst.
-- Die Username- und Passwort-Felder können leergelassen werden.
-4) Gehe zur Indexer-Übersichtsseite
-5) Für alle Indexer/Tracker, die den UmlautAdaptarr nutzen sollen:
+1. Öffne **Einstellungen → Indexer** und erstelle einen **HTTP-Proxy**.
+   Im gemeinsamen Docker-Netz verwende den Host `umlautadaptarr` und Port
+   `5006`. Vergib den Tag `umlautadaptarr` und teste die Verbindung.
+   Falls du `Settings__ApiKey` gesetzt hast, nutze diesen Schlüssel als
+   Proxy-Passwort. Sonst bleiben die Anmeldefelder leer.
+2. Gib jedem Indexer, den UAD bearbeiten soll, denselben Tag. Ändere bei
+   diesen Indexern den Anfang der URL von `https://` auf `http://`.
+   So erreicht die Anfrage den lokalen Proxy. UAD ruft den Indexer per HTTPS ab.
+3. Teste die Indexer und starte eine Suche in Sonarr.
 
-![grafik](https://github.com/PCJones/UmlautAdaptarr/assets/377223/3daea3f1-7c7b-4982-84e2-ea6a42d90fba)
+Wenn Prowlarr außerhalb des Docker-Netzes läuft, veröffentliche Port `5006`
+auf einer für Prowlarr erreichbaren Host-Adresse. Für Prowlarr direkt auf dem
+Docker-Host genügt `127.0.0.1:5006:5006`. Als Proxy-Host dient dann `127.0.0.1`.
 
-  - Füge den `umlautadaptarr` Tag hinzu
-  - **Wichtig:** Ändere die URL von `https` zu `http`. (Dies ist erforderlich, damit der UmlautAdaptarr die Anfragen **lokal** abfangen kann. **Ausgehende** Anfragen an den Indexer verwenden natürlich weiterhin https).
-6) Klicke danach auf `Test All Indexers` bzw `Alle Indexer Testen`. Falls du irgendwo noch `https` statt `http` stehen hast, sollte in den UmlautAdaptarr logs eine Warnung auftauchen. Mindestens solltest du aber noch ein zweites Mal alle Indexer durchgehen und überprüfen, ob überall `http` eingestellt ist - Indexer, bei denen noch `https` steht, werden nämlich einwandfrei funktionieren - allerdings ohne, dass der UmlautAdaptarr bei diesen wirken kann.
+<details>
+<summary>Indexer direkt anbinden, ohne HTTP-Proxy</summary>
 
-### Konfiguration in Sonarr/Radarr oder Prowlarr ohne Proxy
-Falls du kein Prowlarr nutzt oder nur 1-3 Indexer nutzt, kannst du diese alternative Konfigurationsmöglichkeit nutzen.
+Für einen Indexer unter `https://indexer.example` lautet die API-URL im
+gemeinsamen Docker-Netz `http://umlautadaptarr:5005/_/indexer.example`.
+Der Indexer-API-Key bleibt im dafür vorgesehenen Feld. Falls du zusätzlich
+`Settings__ApiKey` gesetzt hast, ersetze `_` durch diesen UAD-Schlüssel.
 
-1) Setze die benötigten [Docker Umgebungsvariablen](https://hub.docker.com/r/pcjones/umlautadaptarr) in deiner docker-compose Datei bzw. in deinem docker run Befehl
-2) Bearbeite alle Indexer, bei denen der UmlautAdaptarr greifen soll, wie folgt:
+</details>
 
-Am Beispiel von sceneNZBs:
+## Serienregeln
 
-![grafik](https://github.com/PCJones/UmlautAdaptarr/assets/377223/07c7ca45-e0e5-4a82-af63-365bb23c55c9)
+Bei **Ab ins Beet! Die Garten-Soap** zählt Sonarr die Staffeln fortlaufend,
+während Releases das Kalenderjahr verwenden. UAD übersetzt in beide Richtungen.
 
-Also alles wie immer, nur dass als API-URL nicht direkt z.B. `https://scenenzbs.com` gesetzt wird, sondern 
-`http://localhost:5005/_/scenenzbs.com`
+| Schritt | Beispiel |
+| --- | --- |
+| Sonarr sucht | `S22E10` |
+| UAD sucht zusätzlich beim Indexer | `S2026E10` |
+| Gefundener Release | `Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German` |
+| Ergebnis für Sonarr | `Ab.ins.Beet.Die.Garten-Soap.S22E10.German` |
 
-Der API-Key muss natürlich auch ganz normal gesetzt werden.
+Bei **Human Target (2010)** ergänzt UAD das Jahr in Staffel 2, Folge 1 bis 13.
+Aus `Human.Target.S02E09` wird `Human.Target.(2010).S02E09`.
 
-## Beispiel-Funktionalität
-In den Klammern am Ende des Releasenamens (Bild 2 & 4) steht zu Anschauungszwecken der deutsche Titel der vorher nicht gefunden bzw. akzeptiert wurde. Das bleibt natürlich nicht so ;)
+Öffne unter `/settings` den Bereich **Serienregeln**. Die mitgelieferten
+Vorschläge sind standardmäßig aktiv. Du kannst sie einzeln oder gemeinsam
+abschalten. Eigene Regeln haben Vorrang.
 
-**Vorher:** Release wird zwar gefunden, kann aber kann nicht zu geordnet werden.
-![Vorherige Suche ohne deutsche Titel](https://github.com/PCJones/UmlautAdaptarr/assets/377223/1fce2909-a36c-4f1b-8497-85903357fee3)
+- **Vorschau** prüft die Indexer-Suche und die Umbenennung getrennt anhand des
+  aktuellen Entwurfs. Du kannst dafür direkt ein Beispiel aus einer Regel laden.
+- **JSON exportieren** lädt deine eigenen Regeln einschließlich ungespeicherter
+  Änderungen als `eigene-regeln.json` herunter. **JSON importieren** ersetzt
+  den Entwurf durch die Regeln aus der Datei.
+- **Speichern** übernimmt die Änderungen für die nächste Suche.
 
-**Jetzt:** 2-3 weitere Releases werden gefunden, außerdem meckert Sonarr nicht mehr über den Namen und würde es bei einer automatischen Suche ohne Probleme importieren.
-![Jetzige Suche mit deutschen Titeln](https://github.com/PCJones/UmlautAdaptarr/assets/377223/0edf43ba-2beb-4f22-aaf4-30f9a619dbd6)
+<details>
+<summary>Einstellungsseite mit Regelkatalog und Beispielregel ansehen</summary>
 
+![UAD-Einstellungen mit Titelquellen, den Vorschlägen für Ab ins Beet und Human Target sowie dem JSON-Import und -Export](docs/einstellungen.png)
 
-**Vorher:** Es werden nur Releases mit dem englischen Titel der Serie gefunden
-![Vorherige Suche, englische Titel](https://github.com/PCJones/UmlautAdaptarr/assets/377223/ed7ca0fa-ac36-4584-87ac-b29f32dd9ace)
+</details>
 
-**Jetzt:**  Es werden auch Titel mit dem deutschen Namen gefunden :D
-![Jetzige Suche, deutsche und englische Titel](https://github.com/PCJones/UmlautAdaptarr/assets/377223/1c2dbe1a-5943-4fc4-91ef-29708082900e)
+[Regeln selbst erstellen](FORK.md#serien-und-episoden-zuordnen) ·
+[Mitgelieferter Katalog](docs/bundled-release-rules.md)
 
+## SABnzbd
 
-**Vorher:** Die deutsche Produktion `Alone - Überlebe die Wildnis` hat auf [TheTVDB](https://thetvdb.com/series/alone-uberlebe-die-wildnis) den Englischen Namen `Alone Germany`.
+Binde denselben Scripts-Ordner in beide Container ein. Setze in UAD
+`Settings__SabnzbdScriptsDirectory` auf den Pfad im UAD-Container. Wähle
+in SABnzbd unter **Folders → Scripts Folder** den dortigen Pfad und in
+der Sonarr-Kategorie das Skript `sabnzbd-release-rename.py`.
 
-Sonarr erwartet immer den Englischen Namen, der hier natürlich nicht gegeben ist.
-![grafik](https://github.com/PCJones/UmlautAdaptarr/assets/377223/62158f77-ecc2-4747-af85-4b8f94f51ab4)
+UAD schreibt das Skript und die wirksamen Regeln in den gemeinsamen Ordner.
+Nach dem Speichern aktualisiert es `release-renames.json` innerhalb von etwa
+zehn Sekunden. Die Datei enthält eigene Regeln und aktive Vorschläge.
 
-**Jetzt:** UmlautAdaptarr hat die Releases in `Alone Germany` umbenannt und Sonarr hat keine Probleme mehr
-![grafik](https://github.com/PCJones/UmlautAdaptarr/assets/377223/57539ffc-b8a6-4255-a7f8-03079c10b1e8)
+[Compose-Beispiel und manuelle Einrichtung](FORK.md#dateinamen-mit-sabnzbd-korrigieren)
 
-**Vorher:** Hier wird der komplette deutsche Titel im Release angegeben (also mit `- Das Lied von Eis und Feuer`) - glücklicherweise stellt uns [TheTVDB](https://thetvdb.com/series/game-of-thrones) aber diesen längeren Titel als Alias zur Verfügung - nur nutzt Sonarr diese Informationen (bisher) einfach nicht.
-![grafik](https://github.com/PCJones/UmlautAdaptarr/assets/377223/8f3297bd-ebe4-42de-b4e6-952882c8b902)
+## Updates
 
-**Jetzt:** UmlautAdapatarr erkennt alle auf TheTVDB angegebenen Aliase und benennt das Release in den Englischen Titel um
-![grafik](https://github.com/PCJones/UmlautAdaptarr/assets/377223/52f0caf5-6e9d-442e-9018-ba29f954a890)
+| Docker-Image | Kanal |
+| --- | --- |
+| `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:latest` | Stabil |
+| `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:dev` | Entwicklung |
 
-## Kontakt & Support
-- Öffne gerne ein Issue auf GitHub falls du Unterstützung benötigst.
-- [Telegram](https://t.me/pc_jones)
-- [UsenetDE Discord Server](https://discord.gg/src6zcH4rr) -> #umlautadaptarr
+Die Einstellungsseite zeigt die installierte Version und prüft beim Öffnen,
+ob für deinen Kanal ein neueres Release vorliegt. Der Hinweis führt direkt
+zur Release-Seite. Für ein Update mit Compose genügt
 
-### Licenses & Metadata source
-- TV Metadata source: https://thetvdb.com
-- Movie Metadata source: https://themoviedb.org
-- Licenses: TODO
+```sh
+docker compose up -d --no-deps --pull always umlautadaptarr
+```
+
+Behalte beim Containerwechsel denselben Ordner unter `/app/settings-data`.
+Dort liegen die gespeicherten Regeln, Deaktivierungen und Backend-Einstellungen.
+
+Unter **Titelquelle** kannst du eine eigene Backend-URL eintragen. Das
+Fallback-Backend von PCJones ist standardmäßig aktiv. Wenn du es deaktivierst,
+entfallen auch die Suche nach Seriennamen und die Abfrage fehlender Titel
+über dieses Backend.
+
+## Mitmachen
+
+Eine neue Serienregel kannst du direkt aus dem Editor vorschlagen. Exportiere
+deine Regeln und kopiere **nur die betreffende Regel** in das Feld
+**Proposed rule (JSON)**. Ergänze die TVDB-ID, ein Beispiel mit dem erwarteten
+Ergebnis und ein ähnliches Beispiel, bei dem die Regel nicht greifen soll.
+
+[Regel vorschlagen](https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues/new?template=release-rule.yml) ·
+[Fehler melden oder Hilfe suchen](https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues) ·
+[Dev-Image](docs/development.md#dev-image-testen) ·
+[Regressionstests](FORK.md#regressionstests)
+
+## Herkunft und Lizenz
+
+Das Originalprojekt [UmlautAdaptarr von PCJones](https://github.com/PCJones/UmlautAdaptarr)
+weist derzeit keine Projektlizenz aus. Für UmlautAdaptarr Deluxe ist daher
+noch keine gemeinsame Lizenz festgelegt. Lizenzhinweise einzelner Bestandteile
+gelten für die jeweils genannten Dateien.
+
+Metadatenquellen des Originalprojekts sind [TheTVDB](https://thetvdb.com/)
+und [TMDb](https://www.themoviedb.org/).

@@ -15,7 +15,8 @@ Zum Rückwechsel nutze den Tag `latest`.
 ## Eigene Titel-API betreiben
 
 Standard für TVDB-ID-Abfragen ist `https://umlautadaptarr.unlimited8.de/api/v1`.
-Bei fehlenden Titeln und Ausfällen greift der Fork auf die PCJones-API zurück.
+Bei fehlenden Titeln und Ausfällen greift UAD auf die PCJones-API zurück,
+solange **Fallback-Backend verwenden** unter **Titelquelle** aktiv ist.
 Für ein eigenes Backend im selben Docker-Netz lässt sich die Basis-URL setzen.
 
 ```yaml
