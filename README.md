@@ -41,7 +41,8 @@ Jahresstaffel und liefert passende Treffer als `S22E10` zurück.
 | SABnzbd | Entpackte Dateien vor dem Import nach denselben Serienregeln umbenennen |
 | Homepage | Version, Titelkorrekturen und Verarbeitungsfehler anzeigen |
 
-Für Radarr gibt es derzeit keine eigene Titelzuordnung.
+Für Radarr gibt es derzeit keine eigene Titelzuordnung. UAD kann Filmsuchen
+über den Proxy weiterleiten, greift aber selbst nicht auf die Radarr-API zu.
 
 ## Schnellstart
 
@@ -104,6 +105,14 @@ prüfen. Der Settings-Ordner bleibt beim Containerwechsel erhalten. Port
 Füge diesen Block unter `services:` in deinen bestehenden Stack ein. Er
 verbindet UAD mit Sonarr, Sonarr 4K, Lidarr und optional Readarr. Passe die
 Dienstnamen in `depends_on` und die Hostnamen in den URLs an deinen Stack an.
+
+`depends_on` legt die Startreihenfolge fest. UAD liest beim Start die Daten
+von Sonarr und Lidarr ein. Für **Radarr** braucht UAD weder eine Abhängigkeit
+noch einen API-Key, da es die Radarr-Bibliothek nicht einliest. Wenn du Radarr
+mit Prowlarr verbindest, trägst du den Radarr-API-Key unter
+[Einstellungen → Anwendungen → Radarr](https://wiki.servarr.com/prowlarr/settings#applications)
+in Prowlarr ein.
+
 Wenn die Anwendungen in einem anderen Stack laufen, entferne `depends_on`
 und verbinde die Dienste über ein gemeinsames Docker-Netz.
 
@@ -140,14 +149,28 @@ umlautadaptarr:
     Settings__SabnzbdScriptsDirectory: /app/sabnzbd-scripts
 ```
 
-Ergänze die `.env` aus Schritt 1 um die beiden zusätzlichen API-Schlüssel
-und passe die Host-Pfade bei Bedarf an.
+**Vollständige `.env` für den Ausbau-Stack**
+
+Kopiere den API-Key aus jeder Sonarr-Instanz separat. `SONARR_API_KEY` gehört
+zu `sonarr` und `SONARR_4K_API_KEY` zu `sonarr-4k`. Passe die Pfade an deinen
+Docker-Host an.
 
 ```dotenv
+UAD_TAG=latest
+SONARR_API_KEY=dein-sonarr-api-key
 SONARR_4K_API_KEY=dein-sonarr-4k-api-key
 LIDARR_API_KEY=dein-lidarr-api-key
+UMLAUTADAPTARR_SETTINGS_KEY=dein-settings-passwort
 STACK_DIR=/srv/medien
 SAB_SCRIPTS_DIR=/srv/sabnzbd/scripts
+
+# Optional für Readarr
+READARR_ENABLED=false
+READARR_HOST=http://readarr:8787
+READARR_API_KEY=
+
+# Optional für die Anmeldung am UAD-Proxy
+UMLAUTADAPTARR_PROXY_KEY=
 ```
 
 Für eine vorhandene Readarr-Instanz setze zusätzlich `READARR_ENABLED=true`
