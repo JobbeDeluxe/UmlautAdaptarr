@@ -47,6 +47,17 @@ Für Radarr gibt es derzeit keine eigene Titelzuordnung.
 Für Docker Compose auf **AMD64 oder ARM64**. UAD braucht mindestens eine
 aktivierte, erreichbare Instanz von Sonarr, Lidarr oder Readarr.
 
+**Brauche ich `Settings__ApiKey`?** Nein. Im gemeinsamen Docker-Netz kannst du
+den Schlüssel weglassen und in Prowlarr beim Proxy Benutzername und Passwort
+leer lassen. Setze ihn nur, wenn du für den Proxy oder direkte Suchanfragen
+ein [zusätzliches Passwort](#proxy-passwort) möchtest.
+
+| Zugang | Woher kommt der Wert? | Wofür wird er verwendet? |
+| --- | --- | --- |
+| `SONARR_API_KEY` | Aus Sonarr | UAD liest damit deine Serien ein. Jede aktivierte Anwendung braucht ihren eigenen API-Key. |
+| `UMLAUTADAPTARR_SETTINGS_KEY` | Selbst gewähltes Passwort für `Settings__SettingsAdminKey` | Anmeldung als `admin` unter `/settings` und für die Status-API in Homepage. |
+| `UMLAUTADAPTARR_PROXY_KEY` | Optionales, selbst gewähltes Passwort für `Settings__ApiKey` | Prowlarr meldet sich damit am UAD-Proxy an. Bei direkter Suche steht es in der URL. |
+
 1. Lege neben deiner Compose-Datei eine `.env` an. Trage den API-Key aus
    **Sonarr → Settings → General** und ein eigenes Settings-Passwort ein.
 
@@ -282,12 +293,6 @@ Für eine bereits laufende Instanz setze
 `READARR_API_KEY` in der `.env`. Die URL muss aus dem UAD-Container
 erreichbar sein.
 
-**Proxy-Passwort**
-
-Für den Proxy kannst du zusätzlich
-`UMLAUTADAPTARR_PROXY_KEY` setzen und diesen Wert in Prowlarr als Passwort
-verwenden.
-
 <details>
 <summary>Separater Stack in Portainer oder Docker Compose</summary>
 
@@ -345,7 +350,7 @@ Minimal-Stack und aktiviere die gewünschte Anwendung mit ihren drei Variablen.
 | Variable | Bedeutung |
 | --- | --- |
 | `Settings__SettingsAdminKey` | Passwort für Einstellungen und Status-API |
-| `Settings__ApiKey` | Optionales Proxy-Passwort und Schlüssel für direkte Indexer-URLs |
+| `Settings__ApiKey` | [Optionales Proxy-Passwort](#proxy-passwort), standardmäßig leer |
 | `Settings__IndexerRequestsCacheDurationInMinutes` | Indexer-Antworten zwischenspeichern, standardmäßig 12 Minuten |
 | `Settings__TitleApiPrimaryHost` | Eigene Titel-API, z. B. `http://umlautadaptarr-backend:8080/api/v1` |
 | `Settings__SabnzbdScriptsDirectory` | Zielpfad des gemeinsamen Scripts-Ordners im UAD-Container |
@@ -415,9 +420,8 @@ ursprünglichen Tag wieder ein. Die Test-Einstellungen erreichst du unter
 1. Öffne **Einstellungen → Indexer** und erstelle einen **HTTP-Proxy**.
    Im gemeinsamen Docker-Netz verwende den Host `umlautadaptarr` und Port
    `5006`. Vergib den Tag `umlautadaptarr` und teste die Verbindung.
-   Falls du `Settings__ApiKey` gesetzt hast, nutze diesen Schlüssel als
-   Proxy-Passwort und z. B. `uad` als Benutzernamen. Sonst bleiben die
-   Anmeldefelder leer.
+   Lass Benutzername und Passwort leer, solange du kein
+   [Proxy-Passwort](#proxy-passwort) eingerichtet hast.
 2. Gib jedem Indexer, den UAD bearbeiten soll, denselben Tag. Ändere bei
    diesen Indexern den Anfang der URL von `https://` auf `http://`.
    So erreicht die Anfrage den lokalen Proxy. UAD ruft den Indexer per HTTPS ab.
@@ -427,13 +431,35 @@ Wenn Prowlarr außerhalb des Docker-Netzes läuft, veröffentliche Port `5006`
 auf einer für Prowlarr erreichbaren Host-Adresse. Für Prowlarr direkt auf dem
 Docker-Host genügt `127.0.0.1:5006:5006`. Als Proxy-Host dient dann `127.0.0.1`.
 
+### Proxy-Passwort
+
+Standardmäßig akzeptiert UAD Proxy-Anfragen ohne Anmeldung. Jeder Client,
+der Port `5006` erreicht, kann den Proxy dann nutzen. Wenn du den Zugriff
+auf Clients mit Passwort beschränken möchtest, gehe so vor.
+
+1. Ergänze in deiner `.env` ein eigenes Passwort, z. B.
+   `UMLAUTADAPTARR_PROXY_KEY=dein-proxy-passwort`.
+2. Der große Stack übergibt den Wert bereits an UAD. Im Minimal-Stack
+   ergänze unter `environment` beim Dienst `umlautadaptarr` diese Zeile.
+
+   ```yaml
+   Settings__ApiKey: "${UMLAUTADAPTARR_PROXY_KEY}"
+   ```
+
+3. Erstelle den UAD-Container mit `docker compose up -d umlautadaptarr` neu.
+   Beim großen Stack verwende `docker compose -f compose.full.yml up -d umlautadaptarr`.
+4. Trage in Prowlarr beim HTTP-Proxy als Benutzernamen z. B. `uad` und als
+   Passwort den Wert aus `UMLAUTADAPTARR_PROXY_KEY` ein. Teste die Verbindung.
+   Ohne das richtige Passwort antwortet der Proxy mit HTTP 407.
+
 <details>
 <summary>Indexer direkt anbinden, ohne HTTP-Proxy</summary>
 
 Für einen Indexer unter `https://indexer.example` lautet die API-URL im
 gemeinsamen Docker-Netz `http://umlautadaptarr:5005/_/indexer.example`.
-Der Indexer-API-Key bleibt im dafür vorgesehenen Feld. Falls du zusätzlich
-`Settings__ApiKey` gesetzt hast, ersetze `_` durch diesen UAD-Schlüssel.
+Der Unterstrich `_` ist der Platzhalter für die Suche ohne Proxy-Passwort.
+Wenn du `Settings__ApiKey` gesetzt hast, ersetze `_` durch diesen UAD-Schlüssel.
+Den API-Key des Indexers trägst du weiterhin im dafür vorgesehenen Feld ein.
 
 </details>
 
@@ -456,9 +482,10 @@ Serienregeln, die Vorschau und die SABnzbd-Einrichtung. **Speichern** übernimmt
 - Mit **Fallback-Backend verwenden** fragt UAD bei fehlenden Titeln und
   Ausfällen die PCJones-API ab. Mit deaktiviertem Fallback entfallen auch die
   Namenssuche und die Abfrage fehlender Titel über dieses Backend.
-- Für den **Zugang** lautet der Benutzername `admin`. Ist kein eigener
-  `Settings__SettingsAdminKey` gesetzt, gilt `Settings__ApiKey`. Ohne beide
-  Schlüssel ist die Seite deaktiviert.
+- Für den **Zugang** lautet der Benutzername `admin`. Das Passwort kommt aus
+  `Settings__SettingsAdminKey`. Nur wenn dieser Wert fehlt, verwendet UAD
+  ersatzweise `Settings__ApiKey`. Sind beide leer, sind die Einstellungen
+  und die Status-API deaktiviert.
 
 [Eigene Titel-API betreiben](docs/development.md#eigene-titel-api-betreiben)
 
