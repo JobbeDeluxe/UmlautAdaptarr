@@ -22,6 +22,7 @@
   <a href="#prowlarr">Prowlarr</a> ·
   <a href="#serienregeln">Serienregeln</a> ·
   <a href="#sabnzbd">SABnzbd</a> ·
+  <a href="#homepage">Homepage</a> ·
   <a href="#updates">Updates</a> ·
   <a href="#mitmachen">Mitmachen</a>
 </p>
@@ -209,6 +210,16 @@ unverändert. Neue Zuordnungen gelten für 30 Tage. Der Schalter wird
 zusammen mit den Regeln synchronisiert.
 
 [Manuelle Einrichtung ohne gemeinsamen Ordner](FORK.md#dateien-einzeln-bereitstellen)
+
+## Homepage
+
+Ab `0.10.3-dev` zeigt das Custom-API-Widget in Homepage die laufende UAD-Version,
+Titelkorrekturen und Verarbeitungsfehler der letzten 24 Stunden. Homepage ruft
+`GET /api/v1/status` auf Port `5005` mit dem Settings-Login per HTTP Basic ab.
+Nach dem Start erscheinen die Zähler ab dem ersten Ereignis, spätestens nach
+24 Stunden.
+
+[Status-API und Homepage-Widget einrichten](FORK.md#homepage)
 
 ## Updates
 
