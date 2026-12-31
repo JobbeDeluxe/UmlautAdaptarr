@@ -26,7 +26,8 @@ internal static class YearMatchingRegression
             var store = new SettingsStore(runtime, options);
             using var memory = new MemoryCache(new MemoryCacheOptions());
             var cache = new CacheService(memory);
-            var matcher = new TitleMatchingService(cache, NullLogger<TitleMatchingService>.Instance, options, runtime);
+            var matcher = new TitleMatchingService(cache, NullLogger<TitleMatchingService>.Instance, options, runtime,
+                new SearchStatistics(TimeProvider.System));
             var series = new SearchItem(1, "94801", "Human Target (2010)", "Human Target (2010)", null, "tv", ["Zielperson"]);
             cache.CacheSearchItem(series);
 

@@ -115,16 +115,27 @@ namespace UmlautAdaptarr.Controllers
             }
             catch (Exception ex)
             {
+                titleMatchingService.Statistics.RecordError();
                 logger.LogError("Search failed ({ExceptionType}). {StackTrace}", ex.GetType().Name, ex.StackTrace);
                 return StatusCode(StatusCodes.Status502BadGateway);
             }
         }
 
 
-        private async Task<ContentResult> PerformSingleSearchRequest(string domain, IDictionary<string, string> queryParameters)
+        private async Task<HttpResponseMessage> FetchFeed(string domain, IDictionary<string, string> queryParameters)
         {
             var requestUrl = UrlUtilities.BuildUrl(domain, queryParameters);
             var responseMessage = await proxyRequestService.ProxyRequestAsync(HttpContext, requestUrl);
+            if (!responseMessage.IsSuccessStatusCode)
+            {
+                titleMatchingService.Statistics.RecordError();
+            }
+            return responseMessage;
+        }
+
+        private async Task<ContentResult> PerformSingleSearchRequest(string domain, IDictionary<string, string> queryParameters)
+        {
+            var responseMessage = await FetchFeed(domain, queryParameters);
             var content = await responseMessage.Content.ReadAsStringAsync();
 
             var encoding = responseMessage.Content.Headers.ContentType?.CharSet != null ?
@@ -179,6 +190,7 @@ namespace UmlautAdaptarr.Controllers
                 }
                 catch (XmlException)
                 {
+                    titleMatchingService.Statistics.RecordError();
                     return false;
                 }
             }
@@ -200,6 +212,7 @@ namespace UmlautAdaptarr.Controllers
             }
             catch (Exception ex)
             {
+                titleMatchingService.Statistics.RecordError();
                 logger.LogError("Title processing failed; forwarding the original response ({ExceptionType}). {StackTrace}",
                     ex.GetType().Name, ex.StackTrace);
                 return content;
@@ -222,8 +235,7 @@ namespace UmlautAdaptarr.Controllers
             foreach (var titleVariation in titleSearchVariations)
             {
                 queryParameters["q"] = titleVariation; // Replace the "q" parameter for each variation
-                var requestUrl = UrlUtilities.BuildUrl(domain, queryParameters);
-                var responseMessage = await proxyRequestService.ProxyRequestAsync(HttpContext, requestUrl);
+                var responseMessage = await FetchFeed(domain, queryParameters);
                 var content = await responseMessage.Content.ReadAsStringAsync();
 
                 // Only update encoding from the first response

@@ -120,6 +120,10 @@ jobs:
           test "$(proxy_status)" = 407
           python3 tests/check_http_proxy.py
           settings="http://127.0.0.1:5005/settings"
+          status="http://127.0.0.1:5005/api/v1/status"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$status")" = 401
+          curl -fsS --user admin:smoke-settings "$status" |
+            jq -e --arg version "$version" '. == {version: $version, corrections24h: null, errors24h: null}'
           test "$(curl -s -o /dev/null -w '%{http_code}' "$settings")" = 401
           curl -fsS --user admin:smoke-settings "$settings" | grep 'UmlautAdaptarr Deluxe' >/dev/null
           curl -fsS --user admin:smoke-settings "$settings/api" |

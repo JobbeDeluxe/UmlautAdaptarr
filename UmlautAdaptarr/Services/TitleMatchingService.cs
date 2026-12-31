@@ -8,8 +8,10 @@ using UmlautAdaptarr.Utilities;
 
 namespace UmlautAdaptarr.Services
 {
-    public partial class TitleMatchingService(CacheService cacheService, ILogger<TitleMatchingService> logger, IOptions<GlobalOptions> options, ReleaseRenameRules releaseRenameRules)
+    public partial class TitleMatchingService(CacheService cacheService, ILogger<TitleMatchingService> logger,
+        IOptions<GlobalOptions> options, ReleaseRenameRules releaseRenameRules, SearchStatistics statistics)
     {
+        internal SearchStatistics Statistics => statistics;
 		public GlobalOptions _options { get; } = options.Value;
 
 		public string RenameTitlesInContent(string content, SearchItem? searchItem)
@@ -99,10 +101,15 @@ namespace UmlautAdaptarr.Services
                             break;
                     }
 
-                    changed |= titleElement.Value != originalTitle;
+                    if (titleElement.Value != originalTitle)
+                    {
+                        statistics.RecordCorrection();
+                        changed = true;
+                    }
                 }
                 catch (Exception ex)
                 {
+                    statistics.RecordError();
                     if (titleElement.Value != originalTitle)
                     {
                         titleElement.Value = originalTitle;
@@ -117,11 +124,16 @@ namespace UmlautAdaptarr.Services
 
         internal void ApplyReleaseRename(XElement title, string correctedTitle)
         {
+            if (title.Value == correctedTitle)
+            {
+                return;
+            }
             if (_options.EnableChangedTitleCache)
             {
                 cacheService.CacheTitleRename(correctedTitle, title.Value);
             }
             title.Value = correctedTitle;
+            statistics.RecordCorrection();
         }
 
         public void FindAndReplaceForBooksAndAudio(SearchItem searchItem, XElement titleElement, string originalTitle)

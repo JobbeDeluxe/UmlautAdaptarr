@@ -52,6 +52,8 @@ internal class Program
         builder.Services.AddSingleton(new ReleaseRenameRules(Path.Combine(AppContext.BaseDirectory, "release-renames.json")));
         builder.Services.AddSingleton<SettingsStore>();
         builder.Services.AddSingleton<ReleaseUpdates>();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<SearchStatistics>();
         builder.Services.AddSingleton<TitleMatchingService>();
         await builder.AddSonarrSupport();
         await builder.AddLidarrSupport();
@@ -65,6 +67,7 @@ internal class Program
 
         var app = builder.Build();
         _ = app.Services.GetRequiredService<SettingsStore>();
+        _ = app.Services.GetRequiredService<SearchStatistics>();
         app.MapSettings(app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<GlobalOptions>>().Value);
 
         Helper.ShowLogo();

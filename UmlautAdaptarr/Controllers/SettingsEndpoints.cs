@@ -14,7 +14,7 @@ internal static class SettingsEndpoints
     public static void MapSettings(this WebApplication app, GlobalOptions options)
     {
         var adminKey = string.IsNullOrWhiteSpace(options.SettingsAdminKey) ? options.ApiKey : options.SettingsAdminKey;
-        var group = app.MapGroup("/settings").AddEndpointFilter(async (invocation, next) =>
+        async ValueTask<object?> Authorize(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
         {
             var context = invocation.HttpContext;
             context.Response.Headers.CacheControl = "no-store";
@@ -35,8 +35,20 @@ internal static class SettingsEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
             return await next(invocation);
-        });
+        }
 
+        app.MapGet("/api/v1/status", (SearchStatistics statistics) =>
+        {
+            var (corrections, errors) = statistics.Last24Hours();
+            return Results.Ok(new
+            {
+                version = ReleaseUpdates.Installed,
+                corrections24h = corrections,
+                errors24h = errors
+            });
+        }).AddEndpointFilter(Authorize);
+
+        var group = app.MapGroup("/settings").AddEndpointFilter(Authorize);
         group.MapGet("", () => UiFile("index.html", "text/html; charset=utf-8"));
         group.MapGet("/ui.css", () => UiFile("ui.css", "text/css; charset=utf-8"));
         group.MapGet("/ui.js", () => UiFile("ui.js", "text/javascript; charset=utf-8"));

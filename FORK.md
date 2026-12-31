@@ -114,6 +114,65 @@ unter `/app/release-renames.json` eingebunden hast, übernimmt der Editor sie
 als Ausgangspunkt. Browser-Änderungen werden in `settings-data/settings.json`
 gespeichert.
 
+## Homepage
+
+Hat dein Dienst einen Settings-Schlüssel, liefert `GET /api/v1/status` die
+laufende Version und zwei Zähler für die letzten 24 Stunden. Die API verwendet
+HTTP Basic mit dem Benutzer `admin` und dem Passwort aus `Settings__SettingsAdminKey`.
+Ist dieses leer, gilt `Settings__ApiKey`. Ohne Schlüssel antwortet die API mit
+HTTP 404, bei fehlenden oder falschen Zugangsdaten mit HTTP 401.
+
+```json
+{"version":"0.10.3-dev","corrections24h":42,"errors24h":2}
+```
+
+- `corrections24h` zählt jede erfolgreiche Änderung eines Titels in einem Suchfeed,
+  auch bei der saisonbasierten Zusatzsuche. Bei erneuter Verarbeitung desselben
+  Feeds zählt die Änderung erneut.
+- `errors24h` zählt fehlgeschlagene Indexer-Abrufe, Fehler bei der Verarbeitung
+  von XML oder einzelnen Titeln und abgebrochene Suchen. Eine Suche kann mehrere
+  Fehler auslösen.
+
+Die Zähler laufen im Arbeitsspeicher mit Sekundenauflösung. In den ersten
+24 Stunden nach jedem Start sind beide Werte `null`. Danach steht `0` für
+ein vollständiges Zeitfenster ohne entsprechende Ereignisse.
+
+Setze im Homepage-Container `HOMEPAGE_VAR_UAD_PASSWORD` auf das Settings-Passwort.
+Homepage ruft die API serverseitig ab. Ersetze in der `services.yaml` die beiden
+Beispieladressen durch die aus dem Browser bzw. dem Homepage-Container erreichbaren
+Adressen. Ein Klick auf den Dienst öffnet die Settings-Seite.
+
+```yaml
+- Medien:
+    - UmlautAdaptarr Deluxe:
+        href: https://uad.example.org/settings
+        widget:
+          type: customapi
+          url: http://umlautadaptarr:5005/api/v1/status
+          username: admin
+          password: "{{HOMEPAGE_VAR_UAD_PASSWORD}}"
+          refreshInterval: 60000
+          mappings:
+            - field: version
+              label: Version
+              format: text
+            - field: corrections24h
+              label: Korrekturen (24 h)
+              format: text
+              remap:
+                - value: null
+                  to: "–"
+            - field: errors24h
+              label: Fehler (24 h)
+              format: text
+              remap:
+                - value: null
+                  to: "–"
+```
+
+Das [Custom-API-Widget](https://gethomepage.dev/widgets/services/customapi/)
+zeigt während der ersten 24 Stunden einen Strich für jeden Zähler.
+
 ## Serien und Episoden zuordnen
 
 Der Fork und das SABnzbd-Skript verwenden dieselbe wirksame Regelliste:

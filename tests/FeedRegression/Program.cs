@@ -40,7 +40,10 @@ if (ReleaseUpdates.Compare("0.9.9", releases) != new ReleaseUpdates.UpdateStatus
 {
     throw new Exception("Release channel or version comparison failed.");
 }
-var matcher = new TitleMatchingService(cache, NullLogger<TitleMatchingService>.Instance, options, rules);
+var clock = new TestClock();
+var statistics = new SearchStatistics(clock);
+clock.Advance(TimeSpan.FromSeconds(1));
+var matcher = new TitleMatchingService(cache, NullLogger<TitleMatchingService>.Instance, options, rules, statistics);
 cache.CacheSearchItem(new SearchItem(22, "161441", "Ab ins Beet Die Garten Soap",
     "Ab ins Beet! Die Garten-Soap", "Ab ins Beet Die Garten Soap", "tv", null));
 var malformedItem = new SearchItem(1, "1", "Defektes Album", "Defektes Album", null, "audio", null, "Defekter Interpret");
@@ -194,6 +197,7 @@ var unmappedResponse = await RunSearchWithQuery(uri =>
     return Feed();
 }, "unmapped.example", "?t=tvsearch&season=22&ep=10");
 Check(Titles(XDocument.Parse(unmappedResponse.Content!)));
+await StatusRegression.Run(clock, statistics);
 
 using var titleFixture = new TitleBackendFixture();
 var titleOptions = Options.Create(new GlobalOptions
