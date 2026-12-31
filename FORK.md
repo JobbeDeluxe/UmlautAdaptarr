@@ -144,14 +144,15 @@ Setze im Homepage-Container `HOMEPAGE_VAR_UAD_PASSWORD` auf das Settings-Passwor
 Homepage ruft die API serverseitig ab. Ersetze in der `services.yaml` die beiden
 Beispieladressen durch die aus dem Browser bzw. dem Homepage-Container erreichbaren
 Adressen. Ein Klick auf den Dienst öffnet die Settings-Seite.
-Homepage lädt das Logo über `icon` direkt im Browser. Für eine lokale Kopie
+Homepage lädt das Logo über `icon` direkt vom Branch `master`. Änderungen
+am Logo werden nach Ablauf des Caches sichtbar. Für eine lokale Kopie
 lege `logo.png` im Homepage-Container unter `/app/public/icons/umlautadaptarr.png`
 ab und verwende `icon: /icons/umlautadaptarr.png`.
 
 ```yaml
 - Medien:
     - UmlautAdaptarr Deluxe:
-        icon: https://raw.githubusercontent.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/v0.10.3-dev/UmlautAdaptarr/SettingsUi/logo.png
+        icon: https://raw.githubusercontent.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/master/UmlautAdaptarr/SettingsUi/logo.png
         href: https://uad.example.org/settings
         widget:
           type: customapi
