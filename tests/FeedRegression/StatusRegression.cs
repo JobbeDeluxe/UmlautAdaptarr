@@ -37,11 +37,11 @@ internal static class StatusRegression
         if (post.StatusCode != HttpStatusCode.MethodNotAllowed)
             throw new Exception("Status must be read-only.");
 
-        await Check(client, null, null);
-        clock.Advance(TimeSpan.FromDays(1) - TimeSpan.FromSeconds(2));
-        await Check(client, null, null);
-        clock.Advance(TimeSpan.FromSeconds(1));
         // The mixed feed has one processing exception. The malformed feed adds one XML error.
+        await Check(client, 8, 2);
+        clock.Advance(TimeSpan.FromDays(1) - TimeSpan.FromSeconds(2));
+        await Check(client, 8, 2);
+        clock.Advance(TimeSpan.FromSeconds(1));
         await Check(client, 8, 2);
         Parallel.For(0, 100, _ => statistics.RecordCorrection());
         statistics.RecordError();
@@ -53,16 +53,28 @@ internal static class StatusRegression
 
         foreach (var key in new string?[] { null, "proxy-key" })
         {
-            await using var server = Build(new SearchStatistics(clock), new GlobalOptions { ApiKey = key });
+            var fresh = new SearchStatistics(clock);
+            await using var server = Build(fresh, new GlobalOptions { ApiKey = key });
             await server.StartAsync();
             using var other = new HttpClient { BaseAddress = new Uri(server.Urls.Single()) };
             Login(other, "proxy-key");
             if (key == null)
                 await Expect(other, HttpStatusCode.NotFound);
             else
+            {
                 await Check(other, null, null);
+                fresh.RecordCorrection();
+                await Check(other, 1, 0);
+                fresh.RecordError();
+                await Check(other, 1, 1);
+            }
             await server.StopAsync();
         }
+
+        var idle = new SearchStatistics(clock);
+        clock.Advance(TimeSpan.FromDays(1));
+        if (idle.Last24Hours() != (0L, 0L))
+            throw new Exception("An idle day should report zero corrections and errors.");
     }
 
     private static WebApplication Build(SearchStatistics statistics, GlobalOptions options)

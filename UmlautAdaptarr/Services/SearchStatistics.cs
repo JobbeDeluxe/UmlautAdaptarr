@@ -5,6 +5,7 @@ public sealed class SearchStatistics(TimeProvider clock)
     private const int WindowSeconds = 24 * 60 * 60;
     private readonly long started = clock.GetTimestamp();
     private readonly object gate = new();
+    private bool hasEvents;
     // Reuse one slot per elapsed second, independent of the number of releases processed.
     private readonly Bucket[] buckets = new Bucket[WindowSeconds];
 
@@ -32,6 +33,7 @@ public sealed class SearchStatistics(TimeProvider clock)
             }
             bucket.Corrections += corrections;
             bucket.Errors += errors;
+            hasEvents = true;
         }
     }
 
@@ -40,7 +42,7 @@ public sealed class SearchStatistics(TimeProvider clock)
         lock (gate)
         {
             var now = ElapsedSeconds;
-            if (now < WindowSeconds)
+            if (!hasEvents && now < WindowSeconds)
             {
                 return (null, null);
             }

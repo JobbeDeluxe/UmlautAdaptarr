@@ -133,9 +133,12 @@ HTTP 404, bei fehlenden oder falschen Zugangsdaten mit HTTP 401.
   von XML oder einzelnen Titeln und abgebrochene Suchen. Eine Suche kann mehrere
   Fehler auslösen.
 
-Die Zähler laufen im Arbeitsspeicher mit Sekundenauflösung. In den ersten
-24 Stunden nach jedem Start sind beide Werte `null`. Danach steht `0` für
-ein vollständiges Zeitfenster ohne entsprechende Ereignisse.
+Die Zähler laufen im Arbeitsspeicher mit Sekundenauflösung. Nach jedem Start
+sind beide Werte zunächst `null`. Sobald die erste Korrektur oder der erste
+Fehler auftritt, zeigt die API beide Zähler seit dem Start an. Die erste
+Korrektur ergibt beispielsweise `1` Korrektur und `0` Fehler. Nach 24 Stunden
+zählen nur noch Ereignisse aus den letzten 24 Stunden. Bleibt der Dienst
+den ganzen ersten Tag ohne Ereignisse, stehen dann beide Zähler auf `0`.
 
 Setze im Homepage-Container `HOMEPAGE_VAR_UAD_PASSWORD` auf das Settings-Passwort.
 Homepage ruft die API serverseitig ab. Ersetze in der `services.yaml` die beiden
@@ -171,7 +174,7 @@ Adressen. Ein Klick auf den Dienst öffnet die Settings-Seite.
 ```
 
 Das [Custom-API-Widget](https://gethomepage.dev/widgets/services/customapi/)
-zeigt während der ersten 24 Stunden einen Strich für jeden Zähler.
+zeigt für `null` einen Strich an und aktualisiert die Werte jede Minute.
 
 ## Serien und Episoden zuordnen
 
