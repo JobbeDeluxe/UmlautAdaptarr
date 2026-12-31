@@ -14,6 +14,7 @@
 <p align="center">
   <a href="#schnellstart">Schnellstart</a> ·
   <a href="#stack">Stacks</a> ·
+  <a href="#zugangsdaten">Zugangsdaten</a> ·
   <a href="#prowlarr">Prowlarr</a> ·
   <a href="#einstellungen">Einstellungen</a> ·
   <a href="#serienregeln">Serienregeln</a> ·
@@ -44,51 +45,39 @@ Für Radarr gibt es derzeit keine eigene Titelzuordnung.
 
 ## Schnellstart
 
-Für Docker Compose auf **AMD64 oder ARM64**. UAD braucht mindestens eine
-aktivierte, erreichbare Instanz von Sonarr, Lidarr oder Readarr.
+Sonarr und Prowlarr laufen bereits im selben Docker-Netz. Für den Einstieg
+brauchst du **zwei Werte**. Das stabile Image `latest` ist voreingestellt.
 
-**Brauche ich `Settings__ApiKey`?** Nein. Im gemeinsamen Docker-Netz kannst du
-den Schlüssel weglassen und in Prowlarr beim Proxy Benutzername und Passwort
-leer lassen. Setze ihn nur, wenn du für den Proxy oder direkte Suchanfragen
-ein [zusätzliches Passwort](#proxy-passwort) möchtest.
-
-| Zugang | Woher kommt der Wert? | Wofür wird er verwendet? |
-| --- | --- | --- |
-| `SONARR_API_KEY` | Aus Sonarr | UAD liest damit deine Serien ein. Jede aktivierte Anwendung braucht ihren eigenen API-Key. |
-| `UMLAUTADAPTARR_SETTINGS_KEY` | Selbst gewähltes Passwort für `Settings__SettingsAdminKey` | Anmeldung als `admin` unter `/settings` und für die Status-API in Homepage. |
-| `UMLAUTADAPTARR_PROXY_KEY` | Optionales, selbst gewähltes Passwort für `Settings__ApiKey` | Prowlarr meldet sich damit am UAD-Proxy an. Bei direkter Suche steht es in der URL. |
-
-1. Lege neben deiner Compose-Datei eine `.env` an. Trage den API-Key aus
-   **Sonarr → Settings → General** und ein eigenes Settings-Passwort ein.
+1. Ergänze die `.env` neben deiner Compose-Datei. Kopiere den API-Key aus
+   **Sonarr → Settings → General** und wähle ein Passwort für UAD.
 
    ```dotenv
-   UAD_TAG=latest
    SONARR_API_KEY=dein-sonarr-api-key
    UMLAUTADAPTARR_SETTINGS_KEY=dein-settings-passwort
    ```
 
-   `latest` ist die stabile Version und der Standard, wenn du `UAD_TAG`
-   weglässt. Setze `UAD_TAG=dev` nur zum [Testen neuer Funktionen](#updates).
+2. Kopiere den Dienst `umlautadaptarr` aus dem [Minimal-Stack](#minimal-stack)
+   unter `services:` in deine Compose-Datei. Starte UAD mit
+   `docker compose up -d umlautadaptarr`. Öffne
+   [die Einstellungen](http://127.0.0.1:5005/settings) auf dem Docker-Host
+   und melde dich als `admin` mit deinem Settings-Passwort an.
+3. Richte in [Prowlarr](#prowlarr) einen HTTP-Proxy mit Host `umlautadaptarr`,
+   Port `5006` und Tag `umlautadaptarr` ein. Lass beide Anmeldefelder leer.
+   Gib dem Indexer denselben Tag, ändere seine URL von `https://` auf
+   `http://` und teste eine Suche in Sonarr.
 
-2. Wähle den passenden Stack.
-
-   - [Minimal-Stack](#minimal-stack) · UAD zu einem vorhandenen Sonarr- und Prowlarr-Stack hinzufügen.
-   - [Maximaler Ausbau-Stack](#maximaler-ausbau-stack) · UAD mit zwei Sonarr-Instanzen, Lidarr, optional Readarr und gemeinsamem SABnzbd-Ordner verbinden.
-
-3. Öffne [http://127.0.0.1:5005/settings](http://127.0.0.1:5005/settings)
-   auf dem Docker-Host. Melde dich als **admin** mit dem Settings-Passwort an.
-4. Richte den [Proxy in Prowlarr](#prowlarr) ein und prüfe eine Suche.
-   Im großen Stack kannst du anschließend [SABnzbd](#sabnzbd) und
-   [Homepage](#homepage) einrichten.
+[Zugangsdaten erklärt](#zugangsdaten) · [Ausbau mit SABnzbd und mehreren Instanzen](#maximaler-ausbau-stack)
 
 ## Stack
 
+UAD läuft auf AMD64 und ARM64. Mindestens eine aktivierte Sonarr-, Lidarr-
+oder Readarr-Instanz muss aus dem Container erreichbar sein.
+
 ### Minimal-Stack
 
-Ergänze den Dienst aus [docker-compose.yml](docker-compose.yml) unter
-`services` in deinem vorhandenen Stack. Sonarr und Prowlarr müssen UAD im
-gemeinsamen Docker-Netz erreichen können. Wenn Sonarr anders heißt, setze
-in der `.env` beispielsweise `SONARR_HOST=http://sonarr-hd:8989`.
+Kopiere den Dienst aus [docker-compose.yml](docker-compose.yml) in deinen
+bestehenden Stack. Heißt dein Sonarr-Dienst anders, setze in der `.env`
+z. B. `SONARR_HOST=http://sonarr-hd:8989`.
 
 ```yaml
 services:
@@ -106,13 +95,9 @@ services:
       Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"
 ```
 
-```sh
-docker compose config -q
-docker compose up -d umlautadaptarr
-```
-
-Der Settings-Ordner bleibt beim Containerwechsel erhalten. Port `5005` ist
-lokal am Docker-Host erreichbar. Prowlarr nutzt intern `umlautadaptarr:5006`.
+Mit `docker compose config -q` kannst du die Konfiguration vor dem Start
+prüfen. Der Settings-Ordner bleibt beim Containerwechsel erhalten. Port
+`5005` ist lokal am Docker-Host erreichbar. Prowlarr nutzt intern `umlautadaptarr:5006`.
 
 ### Maximaler Ausbau-Stack
 
@@ -312,9 +297,66 @@ ursprünglichen Tag wieder ein. Die Test-Einstellungen erreichst du unter
 `http://127.0.0.1:5505/settings`.
 
 </details>
+
+## Zugangsdaten
+
+Die Namen in der `.env` und im UAD-Container unterscheiden sich. Docker
+Compose übernimmt die Werte automatisch. In Portainer verwendest du die
+Namen aus der ersten Spalte unter **Environment variables**.
+
+| In der `.env` | Im UAD-Container | Wer nutzt den Wert? |
+| --- | --- | --- |
+| `SONARR_API_KEY` | `Sonarr__0__ApiKey` | UAD beim Zugriff auf Sonarr |
+| `UMLAUTADAPTARR_SETTINGS_KEY` | `Settings__SettingsAdminKey` | Du im Browser und Homepage bei der Status-API |
+| `UMLAUTADAPTARR_PROXY_KEY` | `Settings__ApiKey` | Prowlarr am Proxy, nur bei aktivierter Anmeldung |
+
+Du ersetzt nur die Platzhalter in der `.env`. Steht dort zum Beispiel
+`UMLAUTADAPTARR_SETTINGS_KEY=mein-passwort`, erhält UAD den Wert
+`mein-passwort` als `Settings__SettingsAdminKey`. Die Zeile mit
+`${UMLAUTADAPTARR_SETTINGS_KEY:?...}` in der Compose-Datei lässt du stehen.
+
+### API-Key der Anwendung
+
+**Sonarr vergibt den Schlüssel.** Kopiere ihn aus [Settings → General → API Key](https://wiki.servarr.com/sonarr/settings#security)
+der Sonarr-Instanz, die UAD einlesen soll. UAD fragt damit die Serienliste ab
+und kennt anschließend die Titel und TVDB-IDs für die Suche.
+
+Bei zwei Sonarr-Instanzen kopierst du den Schlüssel aus jeder Instanz einzeln.
+Im [Ausbau-Stack](#maximaler-ausbau-stack) steht der Schlüssel der ersten
+Instanz in `SONARR_API_KEY`, der von Sonarr 4K in `SONARR_4K_API_KEY`.
+Für Lidarr und Readarr verwendest du deren eigene Schlüssel in
+`LIDARR_API_KEY` und `READARR_API_KEY`. Jede aktivierte Instanz braucht ihren
+eigenen Schlüssel. Der API-Key deines Indexers bleibt beim Indexer in Prowlarr.
+
+### Settings-Passwort
+
+**Du legst das Passwort selbst fest.** Öffne [die Einstellungen](http://127.0.0.1:5005/settings)
+und melde dich mit dem Benutzernamen `admin` und dem Passwort aus
+`UMLAUTADAPTARR_SETTINGS_KEY` an.
+
+Für das [Homepage-Widget](#homepage) trägst du dasselbe Passwort im
+Homepage-Container als `HOMEPAGE_VAR_UAD_PASSWORD` ein. Homepage meldet sich
+damit selbstständig an und liest die Version und die Zähler ab.
+
+### Brauche ich Settings__ApiKey?
+
+**Nein.** `Settings__ApiKey` ist das optionale Passwort für den Proxy.
+Wenn du `UMLAUTADAPTARR_PROXY_KEY` weglässt, bleiben Benutzername und
+Passwort beim Prowlarr-Proxy leer. Dein Settings-Passwort funktioniert
+weiterhin für die Einstellungsseite und Homepage.
+
+Möchtest du den Zugriff auf Port `5006` mit einem Passwort absichern, wähle
+dafür ein eigenes [Proxy-Passwort](#proxy-passwort). Du trägst es einmal in
+der `.env` und einmal im HTTP-Proxy in Prowlarr ein.
+
+Falls du nur `Settings__ApiKey` gesetzt hast, gilt dieses Passwort auch für
+die Einstellungen und Homepage. Sobald du `Settings__SettingsAdminKey` setzt,
+hat es für diese beiden Zugriffe Vorrang. Sind beide Werte leer, sind die
+Einstellungen und die Status-API deaktiviert.
+
 ## Prowlarr
 
-1. Öffne **Einstellungen → Indexer** und erstelle einen **HTTP-Proxy**.
+1. Öffne **Einstellungen → Indexer-Proxys** und erstelle einen **HTTP-Proxy**.
    Im gemeinsamen Docker-Netz verwende den Host `umlautadaptarr` und Port
    `5006`. Vergib den Tag `umlautadaptarr` und teste die Verbindung.
    Lass Benutzername und Passwort leer, solange du kein
@@ -378,10 +420,7 @@ Serienregeln, die Vorschau und die SABnzbd-Einrichtung. **Speichern** übernimmt
 - Mit **Fallback-Backend verwenden** fragt UAD bei fehlenden Titeln und
   Ausfällen die PCJones-API ab. Mit deaktiviertem Fallback entfallen auch die
   Namenssuche und die Abfrage fehlender Titel über dieses Backend.
-- Für den **Zugang** lautet der Benutzername `admin`. Das Passwort kommt aus
-  `Settings__SettingsAdminKey`. Nur wenn dieser Wert fehlt, verwendet UAD
-  ersatzweise `Settings__ApiKey`. Sind beide leer, sind die Einstellungen
-  und die Status-API deaktiviert.
+- Für den **Zugang** verwende `admin` und dein [Settings-Passwort](#settings-passwort).
 
 [Eigene Titel-API betreiben](docs/development.md#eigene-titel-api-betreiben)
 
@@ -581,11 +620,11 @@ python3 sabnzbd-release-rename.py --apply "/pfad/zur/originalen.mkv"
 
 ## Homepage
 
-`GET /api/v1/status` liefert die laufende Version und zwei Zähler für
-die letzten 24 Stunden. Die API verwendet
-HTTP Basic mit dem Benutzer `admin` und dem Passwort aus `Settings__SettingsAdminKey`.
-Ist dieses leer, gilt `Settings__ApiKey`. Ohne Schlüssel antwortet die API mit
-HTTP 404, bei fehlenden oder falschen Zugangsdaten mit HTTP 401.
+`GET /api/v1/status` liefert die laufende Version und zwei Zähler für die
+letzten 24 Stunden. Homepage nutzt HTTP Basic mit `admin` und dem
+[Settings-Passwort](#settings-passwort). HTTP 401 bedeutet, dass die
+Anmeldung fehlt oder fehlschlägt. Ohne hinterlegten Schlüssel liefert UAD
+HTTP 404.
 
 ```json
 {"version":"0.10.4","corrections24h":42,"errors24h":2}
