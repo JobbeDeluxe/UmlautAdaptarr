@@ -1,0 +1,94 @@
+x-media: &media
+  restart: unless-stopped
+  environment:
+    PUID: "${PUID:-1000}"
+    PGID: "${PGID:-1000}"
+    TZ: "${TZ:-Europe/Berlin}"
+
+services:
+  sonarr:
+    <<: *media
+    image: lscr.io/linuxserver/sonarr:latest
+    ports:
+      - "127.0.0.1:8989:8989"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/sonarr:/config"
+      - "${DATA_DIR:-/srv/daten}:/data"
+
+  sonarr-4k:
+    <<: *media
+    image: lscr.io/linuxserver/sonarr:latest
+    ports:
+      - "127.0.0.1:8990:8989"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/sonarr-4k:/config"
+      - "${DATA_DIR:-/srv/daten}:/data"
+
+  lidarr:
+    <<: *media
+    image: lscr.io/linuxserver/lidarr:latest
+    ports:
+      - "127.0.0.1:8686:8686"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/lidarr:/config"
+      - "${DATA_DIR:-/srv/daten}:/data"
+
+  prowlarr:
+    <<: *media
+    image: lscr.io/linuxserver/prowlarr:latest
+    ports:
+      - "127.0.0.1:9696:9696"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/prowlarr:/config"
+
+  sabnzbd:
+    <<: *media
+    image: lscr.io/linuxserver/sabnzbd:latest
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/sabnzbd:/config"
+      - "${DATA_DIR:-/srv/daten}:/data"
+      - "${SAB_SCRIPTS_DIR:-/srv/sabnzbd/scripts}:/scripts:ro"
+
+  umlautadaptarr:
+    image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:${UAD_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - sonarr
+      - sonarr-4k
+      - lidarr
+    ports:
+      - "127.0.0.1:5005:5005"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/umlautadaptarr:/app/settings-data"
+      - "${SAB_SCRIPTS_DIR:-/srv/sabnzbd/scripts}:/app/sabnzbd-scripts"
+    environment:
+      Sonarr__0__Enabled: "true"
+      Sonarr__0__Name: Sonarr
+      Sonarr__0__Host: http://sonarr:8989
+      Sonarr__0__ApiKey: "${SONARR_API_KEY:?SONARR_API_KEY fehlt}"
+      Sonarr__1__Enabled: "true"
+      Sonarr__1__Name: Sonarr 4K
+      Sonarr__1__Host: http://sonarr-4k:8989
+      Sonarr__1__ApiKey: "${SONARR_4K_API_KEY:?SONARR_4K_API_KEY fehlt}"
+      Lidarr__Enabled: "true"
+      Lidarr__Host: http://lidarr:8686
+      Lidarr__ApiKey: "${LIDARR_API_KEY:?LIDARR_API_KEY fehlt}"
+      Readarr__Enabled: "${READARR_ENABLED:-false}"
+      Readarr__Host: "${READARR_HOST:-http://readarr:8787}"
+      Readarr__ApiKey: "${READARR_API_KEY:-}"
+      Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"
+      Settings__ApiKey: "${UMLAUTADAPTARR_PROXY_KEY:-}"
+      Settings__SabnzbdScriptsDirectory: /app/sabnzbd-scripts
+
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/homepage:/app/config"
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: "localhost:3000,127.0.0.1:3000"
+      HOMEPAGE_VAR_UAD_PASSWORD: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"

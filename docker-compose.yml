@@ -1,6 +1,6 @@
 services:
   umlautadaptarr:
-    image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:${UAD_TAG:-dev}
+    image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:${UAD_TAG:-latest}
     restart: unless-stopped
     ports:
       - "127.0.0.1:5005:5005"

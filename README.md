@@ -5,15 +5,15 @@
 <h1 align="center">UmlautAdaptarr Deluxe</h1>
 
 <p align="center">
-  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/releases"><img src="https://img.shields.io/github/v/release/JobbeDeluxe/UmlautAdaptarr-Deluxe?include_prereleases&amp;label=Release&amp;style=flat-square&amp;color=00a8cb" alt="Aktuelles Release"></a>
-  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/actions/workflows/publish-container.yml"><img src="https://img.shields.io/github/actions/workflow/status/JobbeDeluxe/UmlautAdaptarr-Deluxe/publish-container.yml?branch=dev&amp;label=Build&amp;style=flat-square" alt="Build auf dev"></a>
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/releases"><img src="https://img.shields.io/github/v/release/JobbeDeluxe/UmlautAdaptarr-Deluxe?label=Release&amp;style=flat-square&amp;color=00a8cb" alt="Aktuelles Release"></a>
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/actions/workflows/publish-container.yml"><img src="https://img.shields.io/github/actions/workflow/status/JobbeDeluxe/UmlautAdaptarr-Deluxe/publish-container.yml?branch=master&amp;label=Build&amp;style=flat-square" alt="Build auf master"></a>
   <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/pkgs/container/umlautadaptarr-deluxe">Docker-Images</a> ·
   <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues">Issues</a>
 </p>
 
 <p align="center">
   <a href="#schnellstart">Schnellstart</a> ·
-  <a href="#stack">Stack</a> ·
+  <a href="#stack">Stacks</a> ·
   <a href="#prowlarr">Prowlarr</a> ·
   <a href="#einstellungen">Einstellungen</a> ·
   <a href="#serienregeln">Serienregeln</a> ·
@@ -44,71 +44,254 @@ Für Radarr gibt es derzeit keine eigene Titelzuordnung.
 
 ## Schnellstart
 
-Für Docker Compose auf **AMD64 oder ARM64**. Das Beispiel ergänzt einen
-bestehenden Stack mit Sonarr und Prowlarr. UAD braucht mindestens eine
+Für Docker Compose auf **AMD64 oder ARM64**. UAD braucht mindestens eine
 aktivierte, erreichbare Instanz von Sonarr, Lidarr oder Readarr.
 
-1. Ergänze die folgenden Zeilen in der `.env` neben deiner Compose-Datei.
-   Ersetze beide Platzhalter durch den Sonarr-API-Key und ein eigenes
-   Passwort für die Einstellungen.
+1. Lege neben deiner Compose-Datei eine `.env` an. Trage den API-Key aus
+   **Sonarr → Settings → General** und ein eigenes Settings-Passwort ein.
 
    ```dotenv
+   UAD_TAG=latest
    SONARR_API_KEY=dein-sonarr-api-key
    UMLAUTADAPTARR_SETTINGS_KEY=dein-settings-passwort
-   UAD_TAG=dev
    ```
 
-2. Ergänze den Dienst aus [docker-compose.yml](docker-compose.yml) unter
-   `services` in deinem Stack. Das Beispiel geht davon aus, dass Sonarr
-   unter `http://sonarr:8989` erreichbar ist. Bei einem anderen Namen setze
-   `SONARR_HOST` in der `.env` auf die interne URL.
+   `latest` ist die stabile Version und der Standard, wenn du `UAD_TAG`
+   weglässt. Setze `UAD_TAG=dev` nur zum [Testen neuer Funktionen](#updates).
 
-   ```yaml
-   services:
-     umlautadaptarr:
-       image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:${UAD_TAG:-dev}
-       restart: unless-stopped
-       ports:
-         - "127.0.0.1:5005:5005"
-       volumes:
-         - ./umlautadaptarr-settings:/app/settings-data
-       environment:
-         Sonarr__0__Enabled: "true"
-         Sonarr__0__Host: ${SONARR_HOST:-http://sonarr:8989}
-         Sonarr__0__ApiKey: "${SONARR_API_KEY:?SONARR_API_KEY fehlt}"
-         Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"
-   ```
+2. Wähle den passenden Stack.
 
-3. Prüfe die Konfiguration und starte UAD.
+   - [Minimal-Stack](#minimal-stack) · UAD zu einem vorhandenen Sonarr- und Prowlarr-Stack hinzufügen.
+   - [Maximaler Ausbau-Stack](#maximaler-ausbau-stack) · Zwei Sonarr-Instanzen, Lidarr, Prowlarr, SABnzbd und Homepage gemeinsam betreiben.
 
-   ```sh
-   docker compose config -q
-   docker compose up -d umlautadaptarr
-   ```
-
-4. Öffne [http://127.0.0.1:5005/settings](http://127.0.0.1:5005/settings)
+3. Öffne [http://127.0.0.1:5005/settings](http://127.0.0.1:5005/settings)
    auf dem Docker-Host. Melde dich als **admin** mit dem Settings-Passwort an.
-5. Richte den [Proxy in Prowlarr](#prowlarr) ein und prüfe eine Suche.
-   Für die Dateiumbenennung ergänze den [Scripts-Ordner](#sabnzbd).
+4. Richte den [Proxy in Prowlarr](#prowlarr) ein und prüfe eine Suche.
+   Im großen Stack kannst du anschließend [SABnzbd](#sabnzbd) und
+   [Homepage](#homepage) einrichten.
 
 ## Stack
 
-| Verbindung | Adresse im gemeinsamen Docker-Netz | Zweck |
-| --- | --- | --- |
-| UAD → Sonarr | `http://sonarr:8989` | Serien und TVDB-IDs einlesen |
-| Prowlarr → UAD | `umlautadaptarr:5006` | HTTP-Indexer-Proxy |
-| Homepage → UAD | `http://umlautadaptarr:5005/api/v1/status` | Status-API |
-| Browser → Docker-Host | `http://127.0.0.1:5005/settings` | Einstellungen auf dem Host |
-| UAD ↔ SABnzbd | Gemeinsamer Host-Ordner | Skript, Regeldatei und Zuordnungen pro Download |
+### Minimal-Stack
 
-Das Beispiel bindet Port `5005` an die lokale Adresse des Docker-Hosts.
-Prowlarr erreicht Port `5006` intern. Der Ordner `./umlautadaptarr-settings`
-enthält die gespeicherten Einstellungen und bleibt beim Containerwechsel erhalten.
+Ergänze den Dienst aus [docker-compose.yml](docker-compose.yml) unter
+`services` in deinem vorhandenen Stack. Sonarr und Prowlarr müssen UAD im
+gemeinsamen Docker-Netz erreichen können. Wenn Sonarr anders heißt, setze
+in der `.env` beispielsweise `SONARR_HOST=http://sonarr-hd:8989`.
+
+```yaml
+services:
+  umlautadaptarr:
+    image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:${UAD_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5005:5005"
+    volumes:
+      - ./umlautadaptarr-settings:/app/settings-data
+    environment:
+      Sonarr__0__Enabled: "true"
+      Sonarr__0__Host: ${SONARR_HOST:-http://sonarr:8989}
+      Sonarr__0__ApiKey: "${SONARR_API_KEY:?SONARR_API_KEY fehlt}"
+      Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"
+```
+
+```sh
+docker compose config -q
+docker compose up -d umlautadaptarr
+```
+
+Der Settings-Ordner bleibt beim Containerwechsel erhalten. Port `5005` ist
+lokal am Docker-Host erreichbar. Prowlarr nutzt intern `umlautadaptarr:5006`.
+
+### Maximaler Ausbau-Stack
+
+[compose.full.yml](compose.full.yml) enthält einen vollständigen Beispielstack
+mit Sonarr für HD und 4K, Lidarr, Prowlarr, SABnzbd, UAD und Homepage. Eine
+vorhandene Readarr-Instanz kannst du zusätzlich verbinden. Wenn du bereits
+einen Medienstack hast, übernimm den UAD-Dienst und ergänze bei SABnzbd
+den Mount für `/scripts` und bei Homepage `HOMEPAGE_VAR_UAD_PASSWORD`.
+Passe die Hostnamen an deine vorhandenen Dienste an.
+
+**Gemeinsamer Scripts-Ordner**
+
+`SAB_SCRIPTS_DIR` ist der gemeinsame Host-Pfad, hier `/srv/sabnzbd/scripts`.
+UAD schreibt dort `sabnzbd-release-rename.py`, `release-renames.json` und
+die Zuordnungen in `year-matches`. SABnzbd liest dieselben Dateien über
+seinen eigenen Mount.
+
+| Dienst | Host-Pfad | Pfad im Container | Zugriff |
+| --- | --- | --- | --- |
+| UmlautAdaptarr Deluxe | `/srv/sabnzbd/scripts` | `/app/sabnzbd-scripts` | Lesen und Schreiben |
+| SABnzbd | `/srv/sabnzbd/scripts` | `/scripts` | Nur Lesen |
+| Homepage | `/srv/medien/homepage` | `/app/config` | Konfiguration mit `services.yaml` |
+
+Nach dem ersten UAD-Start trägst du in SABnzbd unter **Folders → Scripts Folder**
+`/scripts` ein. Wähle für die Sonarr-Kategorie `sabnzbd-release-rename.py`.
+
+**Umgebungsvariablen**
+
+Ergänze die `.env` aus Schritt 1. Passe die Pfade
+und die Benutzer- und Gruppen-ID an deinen Docker-Host an. `STACK_DIR`
+enthält die Konfigurationen. Unter `DATA_DIR` liegen Downloads und Medien.
+
+```dotenv
+STACK_DIR=/srv/medien
+DATA_DIR=/srv/daten
+SAB_SCRIPTS_DIR=/srv/sabnzbd/scripts
+PUID=1000
+PGID=1000
+TZ=Europe/Berlin
+SONARR_4K_API_KEY=dein-sonarr-4k-api-key
+LIDARR_API_KEY=dein-lidarr-api-key
+```
+
+<details>
+<summary>Vollständigen Ausbau-Stack anzeigen</summary>
+
+```yaml
+x-media: &media
+  restart: unless-stopped
+  environment:
+    PUID: "${PUID:-1000}"
+    PGID: "${PGID:-1000}"
+    TZ: "${TZ:-Europe/Berlin}"
+
+services:
+  sonarr:
+    <<: *media
+    image: lscr.io/linuxserver/sonarr:latest
+    ports:
+      - "127.0.0.1:8989:8989"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/sonarr:/config"
+      - "${DATA_DIR:-/srv/daten}:/data"
+
+  sonarr-4k:
+    <<: *media
+    image: lscr.io/linuxserver/sonarr:latest
+    ports:
+      - "127.0.0.1:8990:8989"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/sonarr-4k:/config"
+      - "${DATA_DIR:-/srv/daten}:/data"
+
+  lidarr:
+    <<: *media
+    image: lscr.io/linuxserver/lidarr:latest
+    ports:
+      - "127.0.0.1:8686:8686"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/lidarr:/config"
+      - "${DATA_DIR:-/srv/daten}:/data"
+
+  prowlarr:
+    <<: *media
+    image: lscr.io/linuxserver/prowlarr:latest
+    ports:
+      - "127.0.0.1:9696:9696"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/prowlarr:/config"
+
+  sabnzbd:
+    <<: *media
+    image: lscr.io/linuxserver/sabnzbd:latest
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/sabnzbd:/config"
+      - "${DATA_DIR:-/srv/daten}:/data"
+      - "${SAB_SCRIPTS_DIR:-/srv/sabnzbd/scripts}:/scripts:ro"
+
+  umlautadaptarr:
+    image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:${UAD_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - sonarr
+      - sonarr-4k
+      - lidarr
+    ports:
+      - "127.0.0.1:5005:5005"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/umlautadaptarr:/app/settings-data"
+      - "${SAB_SCRIPTS_DIR:-/srv/sabnzbd/scripts}:/app/sabnzbd-scripts"
+    environment:
+      Sonarr__0__Enabled: "true"
+      Sonarr__0__Name: Sonarr
+      Sonarr__0__Host: http://sonarr:8989
+      Sonarr__0__ApiKey: "${SONARR_API_KEY:?SONARR_API_KEY fehlt}"
+      Sonarr__1__Enabled: "true"
+      Sonarr__1__Name: Sonarr 4K
+      Sonarr__1__Host: http://sonarr-4k:8989
+      Sonarr__1__ApiKey: "${SONARR_4K_API_KEY:?SONARR_4K_API_KEY fehlt}"
+      Lidarr__Enabled: "true"
+      Lidarr__Host: http://lidarr:8686
+      Lidarr__ApiKey: "${LIDARR_API_KEY:?LIDARR_API_KEY fehlt}"
+      Readarr__Enabled: "${READARR_ENABLED:-false}"
+      Readarr__Host: "${READARR_HOST:-http://readarr:8787}"
+      Readarr__ApiKey: "${READARR_API_KEY:-}"
+      Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"
+      Settings__ApiKey: "${UMLAUTADAPTARR_PROXY_KEY:-}"
+      Settings__SabnzbdScriptsDirectory: /app/sabnzbd-scripts
+
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - "${STACK_DIR:-/srv/medien}/homepage:/app/config"
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: "localhost:3000,127.0.0.1:3000"
+      HOMEPAGE_VAR_UAD_PASSWORD: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"
+```
+
+</details>
+
+**Erstinstallation**
+
+1. Starte zuerst die Anwendungen, deren API-Schlüssel UAD benötigt. Die
+   Platzhalter aus der `.env` reichen für diesen Schritt.
+
+   ```sh
+   docker compose -f compose.full.yml up -d sonarr sonarr-4k lidarr prowlarr sabnzbd
+   ```
+
+2. Öffne auf dem Docker-Host Sonarr auf Port `8989`, Sonarr 4K auf `8990`
+   und Lidarr auf `8686`. Trage die drei API-Schlüssel in die `.env` ein.
+   Sonarr 4K hört im Container ebenfalls auf Port `8989`.
+3. Prüfe den Stack und starte alle Dienste.
+
+   ```sh
+   docker compose -f compose.full.yml config -q
+   docker compose -f compose.full.yml up -d
+   ```
+
+4. Verwende in SABnzbd für abgeschlossene Downloads z. B. `/data/downloads/complete`.
+   Sonarr und Lidarr sehen diesen Pfad über denselben Daten-Mount. Die
+   Medienordner können unter `/data/serien`, `/data/serien-4k` und
+   `/data/musik` liegen.
+5. Öffne Prowlarr auf Port `9696` und SABnzbd auf `8080`. Im Docker-Netz
+   verwenden die Anwendungen `http://sabnzbd:8080` als Download-Client.
+   Für Homepage auf Port `3000` ergänze die [Widget-Konfiguration](#homepage)
+   in `/srv/medien/homepage/services.yaml` (bei geändertem `STACK_DIR` entsprechend).
+
+**Readarr ergänzen**
+
+Für eine bereits laufende Instanz setze
+`READARR_ENABLED=true`, `READARR_HOST=http://readarr:8787` und
+`READARR_API_KEY` in der `.env`. Die URL muss aus dem UAD-Container
+erreichbar sein.
+
+**Proxy-Passwort**
+
+Für den Proxy kannst du zusätzlich
+`UMLAUTADAPTARR_PROXY_KEY` setzen und diesen Wert in Prowlarr als Passwort
+verwenden.
 
 <details>
 <summary>Separater Stack in Portainer oder Docker Compose</summary>
 
-Verwende den Dienst aus dem Schnellstart und setze die Variablen aus der
+Verwende den Dienst aus dem Minimal-Stack und setze die Variablen aus der
 `.env` in Portainer unter **Environment variables**. Nutze für den
 Settings-Ordner einen absoluten Host-Pfad, etwa
 `/srv/umlautadaptarr/settings:/app/settings-data`.
@@ -157,7 +340,7 @@ environment:
 ```
 
 Wenn du nur Lidarr oder Readarr nutzt, entferne die Sonarr-Einträge aus dem
-Schnellstart und aktiviere die gewünschte Anwendung mit ihren drei Variablen.
+Minimal-Stack und aktiviere die gewünschte Anwendung mit ihren drei Variablen.
 
 | Variable | Bedeutung |
 | --- | --- |
@@ -178,7 +361,7 @@ In einem `environment`-Abschnitt mit Listeneinträgen verwende die Schreibweise
 **Umstieg vom Original**
 
 Setze im bestehenden Dienst das Image
-`ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:dev` ein. Behalte Dienstnamen,
+`ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:latest` ein. Behalte Dienstnamen,
 Proxy-Port, Indexer-Tags und die Zugangsdaten deiner Anwendungen bei. Ergänze
 für die Einstellungen Port `5005`, den Settings-Mount und das Passwort aus
 dem Schnellstart. Erstelle den Dienst mit dem [Update-Befehl](#updates) neu.
@@ -227,7 +410,6 @@ ursprünglichen Tag wieder ein. Die Test-Einstellungen erreichst du unter
 `http://127.0.0.1:5505/settings`.
 
 </details>
-
 ## Prowlarr
 
 1. Öffne **Einstellungen → Indexer** und erstelle einen **HTTP-Proxy**.
@@ -259,7 +441,7 @@ Der Indexer-API-Key bleibt im dafür vorgesehenen Feld. Falls du zusätzlich
 
 Unter `/settings` siehst du die installierte Version, die Titelquellen,
 Serienregeln, die Vorschau und die SABnzbd-Einrichtung. **Speichern** übernimmt
-Änderungen für die nächste Suche. Die Screenshots zeigen `0.10.4-dev`.
+Änderungen für die nächste Suche.
 
 <details>
 <summary>Screenshot der Einstellungen mit Titelquellen und Regelkatalog</summary>
@@ -401,9 +583,10 @@ zeigt das Ergebnis, ohne eine Zuordnung für SABnzbd anzulegen.
 
 ## SABnzbd
 
-Ergänze die folgenden Einträge in den **bestehenden Diensten** deiner
-Compose-Datei. Beide Container brauchen denselben Host-Ordner. Wenn du bereits
-einen Scripts-Ordner hast, verwende dessen Pfad auf beiden Seiten.
+Im [maximalen Ausbau-Stack](#maximaler-ausbau-stack) sind beide Mounts und
+`Settings__SabnzbdScriptsDirectory` schon gesetzt. Beim Minimal-Stack ergänze
+die folgenden Einträge in deinen bestehenden Diensten. Verwende einen
+vorhandenen Scripts-Ordner auf beiden Seiten.
 
 ```yaml
 services:
@@ -418,12 +601,13 @@ services:
       - "/srv/sabnzbd/scripts:/scripts:ro"
 ```
 
-Übernimm den Settings-Mount aus dem Schnellstart nur einmal. Falls du
+Übernimm den Settings-Mount aus dem Minimal-Stack nur einmal. Falls du
 `environment` als Liste führst, ergänze dort
 `- Settings__SabnzbdScriptsDirectory=/app/sabnzbd-scripts`.
 
-Prüfe die Konfiguration mit `docker compose config -q` und starte beide
-Dienste mit `docker compose up -d umlautadaptarr sabnzbd`. Trage in SABnzbd
+Nach einer Änderung am Minimal-Stack prüfe die Konfiguration mit
+`docker compose config -q` und starte beide Dienste mit
+`docker compose up -d umlautadaptarr sabnzbd`. Trage in SABnzbd
 unter **Folders → Scripts Folder** den Pfad `/scripts` ein und wähle für
 die Sonarr-Kategorie das Skript `sabnzbd-release-rename.py`.
 
@@ -474,14 +658,14 @@ python3 sabnzbd-release-rename.py --apply "/pfad/zur/originalen.mkv"
 
 ## Homepage
 
-Ab `0.10.3-dev` liefert `GET /api/v1/status` die laufende Version und zwei
-Zähler für die letzten 24 Stunden. Die API verwendet
+`GET /api/v1/status` liefert die laufende Version und zwei Zähler für
+die letzten 24 Stunden. Die API verwendet
 HTTP Basic mit dem Benutzer `admin` und dem Passwort aus `Settings__SettingsAdminKey`.
 Ist dieses leer, gilt `Settings__ApiKey`. Ohne Schlüssel antwortet die API mit
 HTTP 404, bei fehlenden oder falschen Zugangsdaten mit HTTP 401.
 
 ```json
-{"version":"0.10.4-dev","corrections24h":42,"errors24h":2}
+{"version":"0.10.4","corrections24h":42,"errors24h":2}
 ```
 
 - `corrections24h` zählt jede erfolgreiche Änderung eines Titels in einem Suchfeed,
@@ -507,12 +691,12 @@ curl -fsS --user admin http://127.0.0.1:5005/api/v1/status
 
 ### Widget einrichten
 
-Setze im Homepage-Container `HOMEPAGE_VAR_UAD_PASSWORD` auf das Settings-Passwort.
+Der große Stack setzt `HOMEPAGE_VAR_UAD_PASSWORD` automatisch. Bei einer
+eigenen Homepage-Installation setze die Variable auf das Settings-Passwort.
 Homepage ruft die API serverseitig ab. Passe in der `services.yaml` die beiden
 Adressen an. `href` muss im Browser erreichbar sein, `widget.url` im Homepage-Container.
 Ein Klick auf den Dienst öffnet die Settings-Seite.
-Homepage lädt das Logo über `icon` direkt vom Branch `master`. Für das aktuelle
-Dev-Logo ersetze `/master/` in der Bild-URL durch `/dev/`. Für eine lokale Kopie
+Homepage lädt das Logo über `icon` direkt vom Branch `master`. Für eine lokale Kopie
 lege `logo.png` im Homepage-Container unter `/app/public/icons/umlautadaptarr.png`
 ab und verwende `icon: /icons/umlautadaptarr.png`.
 
@@ -520,7 +704,7 @@ ab und verwende `icon: /icons/umlautadaptarr.png`.
 - Medien:
     - UmlautAdaptarr Deluxe:
         icon: https://raw.githubusercontent.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/master/UmlautAdaptarr/SettingsUi/logo.png
-        href: https://uad.example.org/settings
+        href: http://127.0.0.1:5005/settings
         widget:
           type: customapi
           url: http://umlautadaptarr:5005/api/v1/status
@@ -553,9 +737,11 @@ zeigt für `null` einen Strich an und aktualisiert die Werte jede Minute.
 | Docker-Image | Kanal |
 | --- | --- |
 | `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:latest` | Stabil |
-| `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:dev` | Entwicklung |
+| `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:dev` | Neue Funktionen testen |
 
-Mit `UAD_TAG` wählst du den Kanal oder eine feste Version wie `0.10.4-dev`.
+Der Standard ist `UAD_TAG=latest`. Zum Testen neuer Funktionen kannst du in
+der `.env` auf `UAD_TAG=dev` wechseln. Für eine feste Version trage die
+Versionsnummer ein, etwa `UAD_TAG=0.10.4`.
 Die Einstellungsseite zeigt die installierte Version und prüft beim Öffnen,
 ob für deinen Kanal ein neueres Release vorliegt. Der Hinweis führt direkt
 zur Release-Seite. Für ein Update mit Compose genügt
@@ -564,6 +750,7 @@ zur Release-Seite. Für ein Update mit Compose genügt
 docker compose up -d --no-deps --pull always umlautadaptarr
 ```
 
+Beim großen Stack ergänze hinter `docker compose` jeweils `-f compose.full.yml`.
 Behalte beim Containerwechsel denselben Ordner unter `/app/settings-data`.
 Dort liegen die gespeicherten Regeln, Deaktivierungen und Backend-Einstellungen.
 
