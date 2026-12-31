@@ -1,42 +1,13 @@
-version: '3.8'
 services:
   umlautadaptarr:
-    #uncomment this to get the development branch
-    #build: https://github.com/PCJones/UmlautAdaptarr.git#develop
-    build: https://github.com/PCJones/UmlautAdaptarr.git#master
-    image: umlautadaptarr
+    image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:${UAD_TAG:-dev}
     restart: unless-stopped
     ports:
-      - "5005:5005" # can be removed if you use the recommended prowlarr+proxy configuration 
-      - "5006:5006" # can be removed if you use the alternative, non-proxy configuration
+      - "127.0.0.1:5005:5005"
+    volumes:
+      - ./umlautadaptarr-settings:/app/settings-data
     environment:
-      - TZ=Europe/Berlin
-      - SONARR__ENABLED=false
-      - SONARR__HOST=http://localhost:8989
-      - SONARR__APIKEY=APIKEY
-      - RADARR__ENABLED=false
-      - RADARR__HOST=http://localhost:7878
-      - RADARR__APIKEY=APIKEY
-      - READARR__ENABLED=false
-      - READARR__HOST=http://localhost:8787
-      - READARR__APIKEY=APIKEY
-      - LIDARR__ENABLED=false
-      - LIDARR__HOST=http://localhost:8686
-      - LIDARR__APIKEY=APIKEY
-      ### example for multiple instances of same type
-      #- SONARR__0__NAME=NAME 1 (optional)
-      #- SONARR__0__ENABLED=false
-      #- SONARR__0__HOST=http://localhost:8989
-      #- SONARR__0__APIKEY=APIKEY
-      #- SONARR__1__NAME=NAME 2 (optional)
-      #- SONARR__1__ENABLED=false
-      #- SONARR__1__HOST=http://localhost:8989
-      #- SONARR__1__APIKEY=APIKEY
-
-      ### Advanced options (with default values))
-      #- SETTINGS__EnableChangedTitleCache=false # Enables the changed title API under /titlelookup?changedTitle=$title - enable if you are using crowdnfo.net post processing script.
-      #- SETTINGS__IndexerRequestsCacheDurationInMinutes=12 # How long to cache indexer requests for. Default is 12 minutes.
-      #- SETTINGS__ApiKey= # API key for requests to the UmlautAdaptarr. Optional, probably only needed for seedboxes.
-      #- SETTINGS__ProxyPort=5006 # Proxy port for the internal UmlautAdaptarr proxy used for Prowlarr.
-      #- Kestrel__Endpoints__Http__Url=http://[::]:5005 # HTTP port for the UmlautAdaptarr
-      #- IpLeakTest__Enabled=false
+      Sonarr__0__Enabled: "true"
+      Sonarr__0__Host: ${SONARR_HOST:-http://sonarr:8989}
+      Sonarr__0__ApiKey: "${SONARR_API_KEY:?SONARR_API_KEY fehlt}"
+      Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"

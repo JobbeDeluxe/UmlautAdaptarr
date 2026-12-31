@@ -361,5 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-.env.umlautadaptarr-fork
+.env
+.env.*
+umlautadaptarr-settings/
+umlautadaptarr-test-settings/
 settings-data/

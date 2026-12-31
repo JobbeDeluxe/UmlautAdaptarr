@@ -1,5 +1,8 @@
 .git
-.env.umlautadaptarr-fork
+.env
+.env.*
+umlautadaptarr-settings
+umlautadaptarr-test-settings
 **/bin
 **/obj
 **/settings-data

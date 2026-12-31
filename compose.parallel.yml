@@ -1,17 +1,16 @@
-name: umlautadaptarr-fork
+name: umlautadaptarr-test
 services:
-  umlautadaptarr-fork:
+  umlautadaptarr-test:
     build: .
-    image: umlautadaptarr-fork:local
+    image: umlautadaptarr-test:local
     restart: unless-stopped
     ports:
+      - "127.0.0.1:5505:5005"
       - "${UMLAUTADAPTARR_BIND_IP:-127.0.0.1}:5506:5006"
-    environment:
-      TZ: Europe/Berlin
     env_file:
-      - path: .env.umlautadaptarr-fork
-        required: false
+      - .env.umlautadaptarr-test
     volumes:
+      - ./umlautadaptarr-test-settings:/app/settings-data
       - type: bind
         source: ${RELEASE_RENAME_RULES_FILE:-./UmlautAdaptarr/release-renames.json}
         target: /app/release-renames.json

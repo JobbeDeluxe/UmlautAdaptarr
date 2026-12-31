@@ -5,21 +5,17 @@
 <h1 align="center">UmlautAdaptarr Deluxe</h1>
 
 <p align="center">
-  <strong>Smarter Matching. Reliable Imports.</strong><br>
-  by JobbeDeluxe
-</p>
-
-<p align="center">
-  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/releases/latest"><img src="https://img.shields.io/github/v/release/JobbeDeluxe/UmlautAdaptarr-Deluxe?label=Release&amp;style=flat-square&amp;color=00a8cb" alt="Stabiles Release"></a>
-  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/actions/workflows/publish-container.yml"><img src="https://img.shields.io/github/actions/workflow/status/JobbeDeluxe/UmlautAdaptarr-Deluxe/publish-container.yml?branch=master&amp;label=Build&amp;style=flat-square" alt="Build auf master"></a>
-  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/stargazers"><img src="https://img.shields.io/github/stars/JobbeDeluxe/UmlautAdaptarr-Deluxe?style=flat-square&amp;label=Sterne&amp;color=f2b92f" alt="GitHub-Sterne"></a>
-  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues"><img src="https://img.shields.io/github/issues/JobbeDeluxe/UmlautAdaptarr-Deluxe?style=flat-square&amp;label=Issues" alt="Offene Issues"></a>
-  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/pkgs/container/umlautadaptarr-deluxe"><img src="https://img.shields.io/badge/Docker-Downloads-2496ED?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker-Downloads auf GHCR"></a>
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/releases"><img src="https://img.shields.io/github/v/release/JobbeDeluxe/UmlautAdaptarr-Deluxe?include_prereleases&amp;label=Release&amp;style=flat-square&amp;color=00a8cb" alt="Aktuelles Release"></a>
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/actions/workflows/publish-container.yml"><img src="https://img.shields.io/github/actions/workflow/status/JobbeDeluxe/UmlautAdaptarr-Deluxe/publish-container.yml?branch=dev&amp;label=Build&amp;style=flat-square" alt="Build auf dev"></a>
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/pkgs/container/umlautadaptarr-deluxe">Docker-Images</a> ·
+  <a href="https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues">Issues</a>
 </p>
 
 <p align="center">
   <a href="#schnellstart">Schnellstart</a> ·
+  <a href="#stack">Stack</a> ·
   <a href="#prowlarr">Prowlarr</a> ·
+  <a href="#einstellungen">Einstellungen</a> ·
   <a href="#serienregeln">Serienregeln</a> ·
   <a href="#sabnzbd">SABnzbd</a> ·
   <a href="#homepage">Homepage</a> ·
@@ -28,70 +24,209 @@
 </p>
 
 **UmlautAdaptarr Deluxe (UAD)** hilft Sonarr, Lidarr und Readarr, Releases mit
-deutschen Titeln, Umlauten und abweichenden Schreibweisen zu finden und
-zuzuordnen. UAD sitzt zwischen deiner Anwendung und dem Indexer. Es erweitert
-die Suche um passende Titelvarianten und passt die Namen der Treffer für den
-Import an.
+deutschen Titeln, Umlauten und abweichenden Schreibweisen zu finden. UAD sitzt
+zwischen deiner Anwendung und dem Indexer. Es erweitert die Suche um passende
+Titelvarianten und korrigiert die Namen der Treffer für den Import.
 
-Die Weiterentwicklung von JobbeDeluxe basiert auf
-[UmlautAdaptarr von PCJones](https://github.com/PCJones/UmlautAdaptarr).
-
-## Was UAD für dich erledigt
+Bei **Ab ins Beet! Die Garten-Soap** sucht Sonarr nach `S22E10`, während der
+Indexer die Folge als `S2026E10` führt. UAD sucht zusätzlich nach der
+Jahresstaffel und liefert passende Treffer als `S22E10` zurück.
 
 | Anwendung | Funktion |
 | --- | --- |
-| Sonarr | Deutsche Serientitel und TVDB-Aliase erkennen, Staffeln umrechnen und Release-Namen korrigieren |
+| Sonarr | Deutsche Serientitel und TVDB-Aliase erkennen, Staffeln umrechnen und fehlende Jahreszahlen ergänzen |
 | Lidarr und Readarr | Musik, Bücher und Hörbücher anhand von Titel und Künstler oder Autor zuordnen |
 | Prowlarr und NZBHydra | Newznab- und Torznab-Indexer über den HTTP-Proxy oder direkt anbinden |
 | SABnzbd | Entpackte Dateien vor dem Import nach denselben Serienregeln umbenennen |
+| Homepage | Version, Titelkorrekturen und Verarbeitungsfehler anzeigen |
 
-Du kannst mehrere Instanzen derselben Anwendung verbinden, etwa Sonarr für HD
-und 4K. UAD speichert Indexer-Antworten standardmäßig 12 Minuten im Cache.
 Für Radarr gibt es derzeit keine eigene Titelzuordnung.
 
 ## Schnellstart
 
-Für Docker auf **AMD64 oder ARM64**. Das Beispiel setzt voraus, dass Sonarr
-und Prowlarr im selben Compose-Netz laufen und Sonarr dort unter `sonarr`
-erreichbar ist. Ergänze den Dienst unter `services` in deinem Stack.
+Für Docker Compose auf **AMD64 oder ARM64**. Das Beispiel ergänzt einen
+bestehenden Stack mit Sonarr und Prowlarr. UAD braucht mindestens eine
+aktivierte, erreichbare Instanz von Sonarr, Lidarr oder Readarr.
 
-```yaml
-services:
-  umlautadaptarr:
-    image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:latest
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:5005:5005"
-    volumes:
-      - ./umlautadaptarr-settings:/app/settings-data
-    environment:
-      Sonarr__0__Enabled: "true"
-      Sonarr__0__Host: http://sonarr:8989
-      Sonarr__0__ApiKey: "${SONARR_API_KEY:?SONARR_API_KEY fehlt}"
-      Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"
-```
+1. Ergänze die folgenden Zeilen in der `.env` neben deiner Compose-Datei.
+   Ersetze beide Platzhalter durch den Sonarr-API-Key und ein eigenes
+   Passwort für die Einstellungen.
 
-1. Trage in der `.env` neben der Compose-Datei den Sonarr-API-Key als
-   `SONARR_API_KEY` und ein eigenes Passwort als `UMLAUTADAPTARR_SETTINGS_KEY` ein.
-2. Prüfe die Konfiguration und starte UAD.
+   ```dotenv
+   SONARR_API_KEY=dein-sonarr-api-key
+   UMLAUTADAPTARR_SETTINGS_KEY=dein-settings-passwort
+   UAD_TAG=dev
+   ```
+
+2. Ergänze den Dienst aus [docker-compose.yml](docker-compose.yml) unter
+   `services` in deinem Stack. Das Beispiel geht davon aus, dass Sonarr
+   unter `http://sonarr:8989` erreichbar ist. Bei einem anderen Namen setze
+   `SONARR_HOST` in der `.env` auf die interne URL.
+
+   ```yaml
+   services:
+     umlautadaptarr:
+       image: ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:${UAD_TAG:-dev}
+       restart: unless-stopped
+       ports:
+         - "127.0.0.1:5005:5005"
+       volumes:
+         - ./umlautadaptarr-settings:/app/settings-data
+       environment:
+         Sonarr__0__Enabled: "true"
+         Sonarr__0__Host: ${SONARR_HOST:-http://sonarr:8989}
+         Sonarr__0__ApiKey: "${SONARR_API_KEY:?SONARR_API_KEY fehlt}"
+         Settings__SettingsAdminKey: "${UMLAUTADAPTARR_SETTINGS_KEY:?UMLAUTADAPTARR_SETTINGS_KEY fehlt}"
+   ```
+
+3. Prüfe die Konfiguration und starte UAD.
 
    ```sh
    docker compose config -q
    docker compose up -d umlautadaptarr
    ```
 
-3. Öffne auf dem Docker-Host [http://127.0.0.1:5005/settings](http://127.0.0.1:5005/settings)
-   und melde dich als **admin** mit dem Settings-Passwort an.
-4. Verbinde die gewünschten Indexer in [Prowlarr](#prowlarr). Für die
-   automatische Dateiumbenennung ergänze den [gemeinsamen Scripts-Ordner](#sabnzbd).
+4. Öffne [http://127.0.0.1:5005/settings](http://127.0.0.1:5005/settings)
+   auf dem Docker-Host. Melde dich als **admin** mit dem Settings-Passwort an.
+5. Richte den [Proxy in Prowlarr](#prowlarr) ein und prüfe eine Suche.
+   Für die Dateiumbenennung ergänze den [Scripts-Ordner](#sabnzbd).
 
-Für eine zweite Sonarr-Instanz verwende `Sonarr__1__Enabled`,
-`Sonarr__1__Host` und `Sonarr__1__ApiKey`. Für Lidarr und Readarr kannst
-du dieselben Felder mit `Lidarr__0__` bzw. `Readarr__0__` verwenden.
+## Stack
 
-[Zugriff per SSH](FORK.md#settings-seite-öffnen) ·
-[Parallelbetrieb mit dem Original](FORK.md#original-und-fork-parallel-betreiben) ·
-[Eigene Titel-API](docs/development.md#eigene-titel-api-betreiben)
+| Verbindung | Adresse im gemeinsamen Docker-Netz | Zweck |
+| --- | --- | --- |
+| UAD → Sonarr | `http://sonarr:8989` | Serien und TVDB-IDs einlesen |
+| Prowlarr → UAD | `umlautadaptarr:5006` | HTTP-Indexer-Proxy |
+| Homepage → UAD | `http://umlautadaptarr:5005/api/v1/status` | Status-API |
+| Browser → Docker-Host | `http://127.0.0.1:5005/settings` | Einstellungen auf dem Host |
+| UAD ↔ SABnzbd | Gemeinsamer Host-Ordner | Skript, Regeldatei und Zuordnungen pro Download |
+
+Das Beispiel bindet Port `5005` an die lokale Adresse des Docker-Hosts.
+Prowlarr erreicht Port `5006` intern. Der Ordner `./umlautadaptarr-settings`
+enthält die gespeicherten Einstellungen und bleibt beim Containerwechsel erhalten.
+
+<details>
+<summary>Separater Stack in Portainer oder Docker Compose</summary>
+
+Verwende den Dienst aus dem Schnellstart und setze die Variablen aus der
+`.env` in Portainer unter **Environment variables**. Nutze für den
+Settings-Ordner einen absoluten Host-Pfad, etwa
+`/srv/umlautadaptarr/settings:/app/settings-data`.
+
+Wenn Sonarr und Prowlarr in einem anderen Stack laufen, verbinde UAD mit
+deren bestehendem Netzwerk. Ersetze `medien_default` durch den tatsächlichen
+Netzwerknamen aus `docker network ls`. Ergänze auf oberster Ebene der
+Compose-Datei folgenden Block. Damit nutzt der eigenständige UAD-Stack
+dieses Netzwerk als Standard.
+
+```yaml
+networks:
+  default:
+    name: medien_default
+    external: true
+```
+
+Für den Zugriff von einem anderen Rechner kannst du den Settings-Port per SSH
+weiterleiten und anschließend lokal `http://127.0.0.1:5005/settings` öffnen.
+
+```sh
+ssh -N -L 5005:127.0.0.1:5005 benutzer@192.168.178.19
+```
+
+</details>
+
+<details>
+<summary>Weitere Instanzen und optionale Einstellungen</summary>
+
+Ergänze die benötigten Einträge unter `environment` im UAD-Dienst und setze
+die zugehörigen Schlüssel in der `.env`. Für eine zweite Sonarr-Instanz
+verwende einen eigenen Namen und die nächste Nummer.
+
+```yaml
+environment:
+  Sonarr__1__Enabled: "true"
+  Sonarr__1__Name: Sonarr 4K
+  Sonarr__1__Host: http://sonarr-4k:8989
+  Sonarr__1__ApiKey: "${SONARR_4K_API_KEY}"
+  Lidarr__Enabled: "true"
+  Lidarr__Host: http://lidarr:8686
+  Lidarr__ApiKey: "${LIDARR_API_KEY}"
+  Readarr__Enabled: "true"
+  Readarr__Host: http://readarr:8787
+  Readarr__ApiKey: "${READARR_API_KEY}"
+```
+
+Wenn du nur Lidarr oder Readarr nutzt, entferne die Sonarr-Einträge aus dem
+Schnellstart und aktiviere die gewünschte Anwendung mit ihren drei Variablen.
+
+| Variable | Bedeutung |
+| --- | --- |
+| `Settings__SettingsAdminKey` | Passwort für Einstellungen und Status-API |
+| `Settings__ApiKey` | Optionales Proxy-Passwort und Schlüssel für direkte Indexer-URLs |
+| `Settings__IndexerRequestsCacheDurationInMinutes` | Indexer-Antworten zwischenspeichern, standardmäßig 12 Minuten |
+| `Settings__TitleApiPrimaryHost` | Eigene Titel-API, z. B. `http://umlautadaptarr-backend:8080/api/v1` |
+| `Settings__SabnzbdScriptsDirectory` | Zielpfad des gemeinsamen Scripts-Ordners im UAD-Container |
+
+In einem `environment`-Abschnitt mit Listeneinträgen verwende die Schreibweise
+`- Settings__SabnzbdScriptsDirectory=/app/sabnzbd-scripts`.
+
+</details>
+
+<details>
+<summary>Bestehenden Container ersetzen oder eine zweite Instanz testen</summary>
+
+**Umstieg vom Original**
+
+Setze im bestehenden Dienst das Image
+`ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:dev` ein. Behalte Dienstnamen,
+Proxy-Port, Indexer-Tags und die Zugangsdaten deiner Anwendungen bei. Ergänze
+für die Einstellungen Port `5005`, den Settings-Mount und das Passwort aus
+dem Schnellstart. Erstelle den Dienst mit dem [Update-Befehl](#updates) neu.
+
+**Paralleler Test**
+
+Die Datei [compose.parallel.yml](compose.parallel.yml) baut den lokalen
+Quellstand und verwendet eigene Einstellungen sowie die Host-Ports `5505`
+und `5506`. Klone das Projekt und lege im Projektordner die Datei
+`.env.umlautadaptarr-test` mit den folgenden Container-Variablen an.
+Der Sonarr-Host muss aus dem Testcontainer erreichbar sein.
+
+```sh
+git clone --branch dev https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe.git
+cd UmlautAdaptarr-Deluxe
+```
+
+```dotenv
+Sonarr__0__Enabled=true
+Sonarr__0__Host=http://sonarr:8989
+Sonarr__0__ApiKey=dein-sonarr-api-key
+Settings__SettingsAdminKey=dein-test-passwort
+```
+
+```sh
+docker compose -f compose.parallel.yml up -d --build
+```
+
+| Prowlarr läuft … | Proxy für die Testinstanz |
+| --- | --- |
+| Direkt auf dem Docker-Host | `127.0.0.1:5506` |
+| Im Netz der Testinstanz | `umlautadaptarr-test:5006` |
+| Auf einem anderen Rechner | `UMLAUTADAPTARR_BIND_IP` auf die erreichbare Host-IP setzen und deren Port `5506` verwenden |
+
+Wenn Sonarr und Prowlarr in einem anderen Docker-Netz laufen, verbinde den
+Testdienst vor dem Start über ein externes Netzwerk wie oben beschrieben.
+Alternativ kannst du einen laufenden Prowlarr-Container mit
+`docker network connect umlautadaptarr-test_default <Prowlarr-Container>`
+an das Standardnetz des Teststacks anbinden. Hinterlege die Netzzuordnung
+für spätere Neuerstellungen auch in der Compose-Datei.
+
+Lege in Prowlarr einen zweiten HTTP-Indexer-Proxy mit dem Tag
+`umlautadaptarr-test` an. Wechsle zunächst bei einem Indexer vom bisherigen
+Tag zum Test-Tag und prüfe eine Suche. Für den Rückwechsel setze den
+ursprünglichen Tag wieder ein. Die Test-Einstellungen erreichst du unter
+`http://127.0.0.1:5505/settings`.
+
+</details>
 
 ## Prowlarr
 
@@ -99,7 +234,8 @@ du dieselben Felder mit `Lidarr__0__` bzw. `Readarr__0__` verwenden.
    Im gemeinsamen Docker-Netz verwende den Host `umlautadaptarr` und Port
    `5006`. Vergib den Tag `umlautadaptarr` und teste die Verbindung.
    Falls du `Settings__ApiKey` gesetzt hast, nutze diesen Schlüssel als
-   Proxy-Passwort. Sonst bleiben die Anmeldefelder leer.
+   Proxy-Passwort und z. B. `uad` als Benutzernamen. Sonst bleiben die
+   Anmeldefelder leer.
 2. Gib jedem Indexer, den UAD bearbeiten soll, denselben Tag. Ändere bei
    diesen Indexern den Anfang der URL von `https://` auf `http://`.
    So erreicht die Anfrage den lokalen Proxy. UAD ruft den Indexer per HTTPS ab.
@@ -119,28 +255,131 @@ Der Indexer-API-Key bleibt im dafür vorgesehenen Feld. Falls du zusätzlich
 
 </details>
 
+## Einstellungen
+
+Unter `/settings` siehst du die installierte Version, die Titelquellen,
+Serienregeln, die Vorschau und die SABnzbd-Einrichtung. **Speichern** übernimmt
+Änderungen für die nächste Suche. Die Screenshots zeigen `0.10.4-dev`.
+
+<details>
+<summary>Screenshot der Einstellungen mit Titelquellen und Regelkatalog</summary>
+
+![Einstellungen mit aktivem Fallback, Jahresautomatik und dem Vorschlag für Ab ins Beet](docs/einstellungen.png)
+
+</details>
+
+- Unter **Titelquelle** siehst du die verwendeten Backends. Das primäre Backend liefert Titel zu TVDB-IDs. Trägst du
+  eine eigene URL ein, hat sie Vorrang vor `Settings__TitleApiPrimaryHost`.
+  Ein leeres Feld verwendet wieder den Compose-Wert oder den Standard.
+- Mit **Fallback-Backend verwenden** fragt UAD bei fehlenden Titeln und
+  Ausfällen die PCJones-API ab. Mit deaktiviertem Fallback entfallen auch die
+  Namenssuche und die Abfrage fehlender Titel über dieses Backend.
+- Für den **Zugang** lautet der Benutzername `admin`. Ist kein eigener
+  `Settings__SettingsAdminKey` gesetzt, gilt `Settings__ApiKey`. Ohne beide
+  Schlüssel ist die Seite deaktiviert.
+
+[Eigene Titel-API betreiben](docs/development.md#eigene-titel-api-betreiben)
+
 ## Serienregeln
 
-Bei **Ab ins Beet! Die Garten-Soap** zählt Sonarr die Staffeln fortlaufend,
-während Releases das Kalenderjahr verwenden. UAD übersetzt in beide Richtungen.
+UAD prüft zuerst deine eigenen Regeln und dann die aktiven Vorschläge aus
+dem [Regelkatalog](docs/bundled-release-rules.md). Du kannst Vorschläge
+einzeln oder gemeinsam abschalten. Die Auswahl bleibt bei Updates erhalten.
+Vorschau, Indexer-Suche und SABnzbd verwenden dieselbe Regelliste.
 
-| Schritt | Beispiel |
+### Eine Zuordnung prüfen
+
+1. Öffne **Serienregeln → Voreingestellte Vorschläge** und wähle bei
+   **Ab ins Beet! Die Garten-Soap** die Option **In Vorschau übernehmen**.
+2. Klicke auf **Indexer-Suche prüfen** und **Umbenennung prüfen**.
+   Die Vorschau verwendet den aktuellen Entwurf, ohne zu speichern oder
+   einen Indexer abzufragen.
+
+| Schritt | Ergebnis |
 | --- | --- |
-| Sonarr sucht | `S22E10` |
-| UAD sucht zusätzlich beim Indexer | `S2026E10` |
-| Gefundener Release | `Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German` |
-| Ergebnis für Sonarr | `Ab.ins.Beet.Die.Garten-Soap.S22E10.German` |
+| Sonarr sucht | TVDB `161441`, Staffel `22`, Folge `10` |
+| Zusätzlicher Suchtext | `Ab ins Beet Die Garten Soap S2026E10` |
+| Release | `Ab.ins.Beet.Die.Garten-Soap.2014.S2026E10.German.1080p` |
+| Titel für Sonarr | `Ab.ins.Beet.Die.Garten-Soap.S22E10.German.1080p` |
 
-Öffne unter `/settings` den Bereich **Serienregeln**. Die mitgelieferten
-Vorschläge sind standardmäßig aktiv. Du kannst sie einzeln oder gemeinsam
-abschalten. Eigene Regeln haben Vorrang.
+<details>
+<summary>Screenshot der Vorschau mit beiden Ergebnissen</summary>
 
-- **Vorschau** prüft die Indexer-Suche und die Umbenennung getrennt anhand des
-  aktuellen Entwurfs. Du kannst dafür direkt ein Beispiel aus einer Regel laden.
-- **JSON exportieren** lädt deine eigenen Regeln einschließlich ungespeicherter
-  Änderungen als `eigene-regeln.json` herunter. **JSON importieren** ersetzt
-  den Entwurf durch die Regeln aus der Datei.
-- **Speichern** übernimmt die Änderungen für die nächste Suche.
+![Die Vorschau übersetzt Sonarr-Staffel 22 in die Jahresstaffel 2026 und den Release zurück in S22E10](docs/vorschau.png)
+
+</details>
+
+Die Zuordnung beginnt bei `S2005 → S01` und läuft pro Jahr eine Staffel weiter.
+Auf `S2025 → S21` und `S2026 → S22` folgt automatisch `S2027 → S23`.
+UAD fragt die Jahresstaffel zunächst strukturiert ab. Bleibt ein passender
+Treffer aus, nutzt es den Suchtext aus der Vorschau. Sprache, Auflösung und
+Releasegruppe bleiben beim Umbenennen erhalten.
+[TVDB-Staffelliste](https://thetvdb.com/series/off-to-bed-the-garden-soap)
+
+### Eigene Regeln
+
+Wähle **Neue Regel** und fülle für eine fortlaufende Zuordnung die Felder
+wie im Beispiel aus. Die Staffelpaare stehen jeweils in einer eigenen Zeile.
+Mit `100 = 3` und `101 = 4` wird aus `Andere.Serie.S102E07` automatisch
+`Andere.Serie.S05E07`.
+
+<details>
+<summary>Screenshot einer eigenen Staffelregel</summary>
+
+![Eigene Regel für Andere Serie mit den Staffelpaaren 100 = 3 und 101 = 4](docs/serienregeln.png)
+
+</details>
+
+- **Release-Muster** und **Sonarr-Muster** ersetzen den passenden Anfang des
+  Namens. `{episode}` übernimmt die Folgennummer. Für `{season}` brauchst du
+  mindestens zwei verschiedene Ausgangsstaffeln mit demselben Abstand zur
+  Zielstaffel. Die Zuordnung gilt ab der kleinsten Ausgangsstaffel.
+- **Suchname** aktiviert die zusätzliche Indexer-Suche für fortlaufende
+  Regeln. Mit der optionalen **TVDB-ID** erkennt UAD die Serie auch anhand
+  ihrer ID. **Höchste Folgennummer** begrenzt den Bereich auf Folgen bis
+  zum angegebenen Wert.
+- Die erste passende Regel gewinnt. Setze Einzelausnahmen vor die allgemeine
+  Regel. Bei überlappenden Staffelnummern hilft ein eindeutiger Zusatz im
+  Release-Muster, bereits korrigierte Namen zu erkennen.
+
+<details>
+<summary>JSON-Beispiel und Import einer vorhandenen Regeldatei</summary>
+
+**JSON exportieren** lädt deine eigenen Regeln einschließlich ungespeicherter
+Änderungen als `eigene-regeln.json` herunter. **JSON importieren** ersetzt
+den Entwurf. Prüfe ihn in der Vorschau und klicke auf **Speichern**.
+Ein leeres Array `[]` entfernt alle eigenen Regeln. Die Vorschläge steuerst
+du über ihre eigenen Schalter.
+
+```json
+[
+  {
+    "from": "Andere.Serie.S03E08",
+    "to": "Andere.Serie.S02E10"
+  },
+  {
+    "from": "Andere.Serie.S{season}E{episode}",
+    "to": "Andere.Serie.S{season}E{episode}",
+    "searchTitle": "Andere Serie",
+    "seasonAnchors": [
+      { "from": 100, "to": 3 },
+      { "from": 101, "to": 4 }
+    ]
+  }
+]
+```
+
+Die [mitgelieferte Datei](UmlautAdaptarr/release-renames.json) dient als
+Ausgangspunkt für ältere Installationen. Eine vorhandene Datei kannst du
+im parallelen Teststack über `RELEASE_RENAME_RULES_FILE` einbinden. Sobald
+`settings.json` existiert, haben die dort gespeicherten Regeln Vorrang.
+Importiere Änderungen dann über die Einstellungsseite.
+
+```sh
+RELEASE_RENAME_RULES_FILE=/pfad/release-renames.json docker compose -f compose.parallel.yml up -d --build --force-recreate
+```
+
+</details>
 
 ### Fehlende Jahreszahl automatisch ergänzen
 
@@ -160,16 +399,6 @@ Zum Testen wähle unter **Vorschau** die TVDB-ID `94801` und gib
 Sonarr vorhanden und von UAD eingelesen sein. **Umbenennung prüfen**
 zeigt das Ergebnis, ohne eine Zuordnung für SABnzbd anzulegen.
 
-<details>
-<summary>Einstellungsseite mit Regelkatalog und Beispielregel ansehen</summary>
-
-![UAD-Einstellungen mit Jahresautomatik, dem Vorschlag für Ab ins Beet und dem JSON-Import und -Export](docs/einstellungen.png)
-
-</details>
-
-[Regeln selbst erstellen](FORK.md#serien-und-episoden-zuordnen) ·
-[Mitgelieferter Katalog](docs/bundled-release-rules.md)
-
 ## SABnzbd
 
 Ergänze die folgenden Einträge in den **bestehenden Diensten** deiner
@@ -181,12 +410,12 @@ services:
   umlautadaptarr:
     volumes:
       - ./umlautadaptarr-settings:/app/settings-data
-      - "/BIG/Docker/plex/sabnzbd-scripts:/app/sabnzbd-scripts"
+      - "/srv/sabnzbd/scripts:/app/sabnzbd-scripts"
     environment:
       Settings__SabnzbdScriptsDirectory: /app/sabnzbd-scripts
   sabnzbd:
     volumes:
-      - "/BIG/Docker/plex/sabnzbd-scripts:/scripts:ro"
+      - "/srv/sabnzbd/scripts:/scripts:ro"
 ```
 
 Übernimm den Settings-Mount aus dem Schnellstart nur einmal. Falls du
@@ -198,9 +427,11 @@ Dienste mit `docker compose up -d umlautadaptarr sabnzbd`. Trage in SABnzbd
 unter **Folders → Scripts Folder** den Pfad `/scripts` ein und wähle für
 die Sonarr-Kategorie das Skript `sabnzbd-release-rename.py`.
 
-UAD schreibt das Skript und die wirksamen Regeln in den gemeinsamen Ordner.
+UAD schreibt beim Start das Skript und die wirksamen Regeln in den gemeinsamen Ordner.
 Nach dem Speichern aktualisiert es `release-renames.json` innerhalb von etwa
 zehn Sekunden. Die Datei enthält eigene Regeln und aktive Vorschläge.
+SABnzbd liest sie bei jedem Job neu. Ein neues Image kann beim Start auch
+das Skript aktualisieren.
 
 Für die Jahresautomatik legt UAD beim Treffer eine Zuordnung unter
 `year-matches` im selben Scripts-Ordner ab. Das Skript sucht sie anhand
@@ -209,17 +440,113 @@ Datei mit passendem Serientitel, Staffel und Folge. Andere Folgen bleiben
 unverändert. Neue Zuordnungen gelten für 30 Tage. Der Schalter wird
 zusammen mit den Regeln synchronisiert.
 
-[Manuelle Einrichtung ohne gemeinsamen Ordner](FORK.md#dateien-einzeln-bereitstellen)
+<details>
+<summary>Screenshot der SABnzbd-Einstellungen und manueller Download</summary>
+
+![SABnzbd-Einstellungen mit dem Exportpfad und den Downloads für Regeln und Skript](docs/sabnzbd.png)
+
+Ohne gemeinsamen Ordner kannst du feste Regeln manuell nutzen. Für die
+Jahresautomatik pro Download braucht SABnzbd den gemeinsamen Ordner.
+
+1. Lade unter **SABnzbd → Manuelle Einrichtung und Downloads** die
+   gespeicherten Regeln und das Skript herunter. Lege beide Dateien
+   nebeneinander im **Scripts Folder** ab. Aktualisiere die Regeldatei
+   nach Änderungen erneut.
+2. Python 3 muss in SABnzbd verfügbar sein. Mache das Skript unter Linux
+   mit `chmod +x sabnzbd-release-rename.py` ausführbar. Ersetze bei
+   älteren Installationen `sabnzbd-ab-ins-beet.py` durch das neue Skript.
+3. Wähle das Skript für die Sonarr-Kategorie. Falls bereits ein Skript läuft,
+   rufe darin nach dem Entpacken `python3 /pfad/zum/sabnzbd-release-rename.py` auf.
+4. Prüfe das Skriptprotokoll in der SABnzbd-History. Wenn Sonarr bei `TBA`
+   auf den Episodentitel wartet, prüfe **Media Management → Importing →
+   Episode Title Required**.
+
+Für eine bereits entpackte Datei zeigt der erste Befehl eine Vorschau. Der
+zweite benennt die Datei um. Anschließend kannst du Sonarrs **Manual Import**
+verwenden.
+
+```sh
+python3 sabnzbd-release-rename.py "/pfad/zur/originalen.mkv"
+python3 sabnzbd-release-rename.py --apply "/pfad/zur/originalen.mkv"
+```
+
+</details>
 
 ## Homepage
 
-Ab `0.10.3-dev` zeigt das Custom-API-Widget in Homepage die laufende UAD-Version,
-Titelkorrekturen und Verarbeitungsfehler der letzten 24 Stunden. Homepage ruft
-`GET /api/v1/status` auf Port `5005` mit dem Settings-Login per HTTP Basic ab.
-Nach dem Start erscheinen die Zähler ab dem ersten Ereignis, spätestens nach
-24 Stunden.
+Ab `0.10.3-dev` liefert `GET /api/v1/status` die laufende Version und zwei
+Zähler für die letzten 24 Stunden. Die API verwendet
+HTTP Basic mit dem Benutzer `admin` und dem Passwort aus `Settings__SettingsAdminKey`.
+Ist dieses leer, gilt `Settings__ApiKey`. Ohne Schlüssel antwortet die API mit
+HTTP 404, bei fehlenden oder falschen Zugangsdaten mit HTTP 401.
 
-[Status-API und Homepage-Widget einrichten](FORK.md#homepage)
+```json
+{"version":"0.10.4-dev","corrections24h":42,"errors24h":2}
+```
+
+- `corrections24h` zählt jede erfolgreiche Änderung eines Titels in einem Suchfeed,
+  auch bei der saisonbasierten Zusatzsuche. Bei erneuter Verarbeitung desselben
+  Feeds zählt die Änderung erneut.
+- `errors24h` zählt fehlgeschlagene Indexer-Abrufe, Fehler bei der Verarbeitung
+  von XML oder einzelnen Titeln und abgebrochene Suchen. Eine Suche kann mehrere
+  Fehler auslösen.
+
+Die Zähler laufen im Arbeitsspeicher mit Sekundenauflösung. Nach jedem Start
+sind beide Werte zunächst `null`. Sobald die erste Korrektur oder der erste
+Fehler auftritt, zeigt die API beide Zähler seit dem Start an. Die erste
+Korrektur ergibt beispielsweise `1` Korrektur und `0` Fehler. Nach 24 Stunden
+zählen nur noch Ereignisse aus den letzten 24 Stunden. Bleibt der Dienst
+den ganzen ersten Tag ohne Ereignisse, stehen dann beide Zähler auf `0`.
+
+Am Docker-Host kannst du den Endpunkt direkt prüfen. `curl` fragt nach dem
+Settings-Passwort.
+
+```sh
+curl -fsS --user admin http://127.0.0.1:5005/api/v1/status
+```
+
+### Widget einrichten
+
+Setze im Homepage-Container `HOMEPAGE_VAR_UAD_PASSWORD` auf das Settings-Passwort.
+Homepage ruft die API serverseitig ab. Passe in der `services.yaml` die beiden
+Adressen an. `href` muss im Browser erreichbar sein, `widget.url` im Homepage-Container.
+Ein Klick auf den Dienst öffnet die Settings-Seite.
+Homepage lädt das Logo über `icon` direkt vom Branch `master`. Für das aktuelle
+Dev-Logo ersetze `/master/` in der Bild-URL durch `/dev/`. Für eine lokale Kopie
+lege `logo.png` im Homepage-Container unter `/app/public/icons/umlautadaptarr.png`
+ab und verwende `icon: /icons/umlautadaptarr.png`.
+
+```yaml
+- Medien:
+    - UmlautAdaptarr Deluxe:
+        icon: https://raw.githubusercontent.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/master/UmlautAdaptarr/SettingsUi/logo.png
+        href: https://uad.example.org/settings
+        widget:
+          type: customapi
+          url: http://umlautadaptarr:5005/api/v1/status
+          username: admin
+          password: "{{HOMEPAGE_VAR_UAD_PASSWORD}}"
+          refreshInterval: 60000
+          mappings:
+            - field: version
+              label: Version
+              format: text
+            - field: corrections24h
+              label: Korrekturen (24 h)
+              format: text
+              remap:
+                - value: null
+                  to: "–"
+            - field: errors24h
+              label: Fehler (24 h)
+              format: text
+              remap:
+                - value: null
+                  to: "–"
+```
+
+Das [Custom-API-Widget](https://gethomepage.dev/widgets/services/customapi/)
+zeigt für `null` einen Strich an und aktualisiert die Werte jede Minute.
 
 ## Updates
 
@@ -228,6 +555,7 @@ Nach dem Start erscheinen die Zähler ab dem ersten Ereignis, spätestens nach
 | `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:latest` | Stabil |
 | `ghcr.io/jobbedeluxe/umlautadaptarr-deluxe:dev` | Entwicklung |
 
+Mit `UAD_TAG` wählst du den Kanal oder eine feste Version wie `0.10.4-dev`.
 Die Einstellungsseite zeigt die installierte Version und prüft beim Öffnen,
 ob für deinen Kanal ein neueres Release vorliegt. Der Hinweis führt direkt
 zur Release-Seite. Für ein Update mit Compose genügt
@@ -239,10 +567,24 @@ docker compose up -d --no-deps --pull always umlautadaptarr
 Behalte beim Containerwechsel denselben Ordner unter `/app/settings-data`.
 Dort liegen die gespeicherten Regeln, Deaktivierungen und Backend-Einstellungen.
 
-Unter **Titelquelle** kannst du eine eigene Backend-URL eintragen. Das
-Fallback-Backend von PCJones ist standardmäßig aktiv. Wenn du es deaktivierst,
-entfallen auch die Suche nach Seriennamen und die Abfrage fehlender Titel
-über dieses Backend.
+<details>
+<summary>Images veröffentlichen und Releases erstellen</summary>
+
+Unter **Actions → Publish container → Run workflow** wählst du Branch und
+Aktion. Der Git-Tag beginnt mit `v`, der Docker-Tag enthält nur die Version.
+
+| Branch | Aktion | Ergebnis |
+| --- | --- | --- |
+| `dev` | `fix` | Nächster Patch, z. B. `0.10.4-dev → 0.10.5-dev`. Auf Patch 24 folgt die nächste Reihe. |
+| `dev` | `minor` | Nächste Reihe, z. B. `0.11.0-dev` |
+| `master` | `stable` | Letzten getesteten Dev-Stand ohne `-dev` veröffentlichen |
+| Beliebig | `rebuild` | Vorhandenen Git-Tag neu bauen, auch ältere `-jobbe`-Tags |
+
+Für eine stabile Freigabe übernimmst du den getesteten Commit per Fast-Forward
+auf `master`. Der Workflow prüft, ob der Commit exakt dem jüngsten Dev-Tag
+entspricht. Nach `0.10.4-dev` wird so `0.10.4` stabil.
+
+</details>
 
 ## Mitmachen
 
@@ -254,13 +596,23 @@ Ergebnis und ein ähnliches Beispiel, bei dem die Regel nicht greifen soll.
 [Regel vorschlagen](https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues/new?template=release-rule.yml) ·
 [Fehler melden oder Hilfe suchen](https://github.com/JobbeDeluxe/UmlautAdaptarr-Deluxe/issues) ·
 [Dev-Image](docs/development.md#dev-image-testen) ·
-[Regressionstests](FORK.md#regressionstests)
+[Regressionstests](#regressionstests)
+
+### Regressionstests
+
+```sh
+dotnet run --project tests/FeedRegression
+dotnet run --project tests/FeedRegression -c Release -- --check-sabnzbd
+```
+
+Der zweite Aufruf prüft zusätzlich das SABnzbd-Skript mit Python 3.
 
 ## Herkunft und Lizenz
 
-Das Originalprojekt [UmlautAdaptarr von PCJones](https://github.com/PCJones/UmlautAdaptarr)
-weist derzeit keine Projektlizenz aus. Für UmlautAdaptarr Deluxe ist daher
-noch keine gemeinsame Lizenz festgelegt. Lizenzhinweise einzelner Bestandteile
+UmlautAdaptarr Deluxe wird von JobbeDeluxe entwickelt und basiert auf
+[UmlautAdaptarr von PCJones](https://github.com/PCJones/UmlautAdaptarr).
+Das Originalprojekt weist derzeit keine Projektlizenz aus. Für UmlautAdaptarr
+Deluxe ist daher noch keine gemeinsame Lizenz festgelegt. Lizenzhinweise einzelner Bestandteile
 gelten für die jeweils genannten Dateien.
 
 Metadatenquellen des Originalprojekts sind [TheTVDB](https://thetvdb.com/)
